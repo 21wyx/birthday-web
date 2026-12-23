@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<body class="waiting">
+<section id="cover"><div><span id="edition"></span><h1></h1><div id="route"></div>
+<button id="enter" disabled></button><button id="restart" hidden></button><span id="portrait"></span></div></section>
+<main>
+<button id="guide" hidden></button><button id="help">?</button>
+<nav hidden><button id="back"></button><button id="returnCity"></button></nav>
+<div id="progress"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10H3z M10 21v-7h4v7"/></svg><span></span><b></b></div>
+<button id="sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves"/></svg></button>
+<i id="dot"></i><button id="hint"></button><div id="stick"><i></i></div>
+</main>
+<dialog id="card" aria-labelledby="title"><canvas id="fx"></canvas><button id="close">×</button><img><small></small><h2 id="title"></h2><p></p>
+<button id="envelope" hidden></button><button id="skip" hidden></button><strong></strong><button id="visit" hidden></button></dialog>
+<dialog id="settings" aria-labelledby="heading">
+<button id="dismiss">×</button><h2 id="heading"></h2><p></p><p></p>
+<label><span></span> <select></select></label>
+<button id="reset"></button><div id="confirmBox" hidden><button id="confirm"></button><button id="cancel"></button></div></dialog>
+<script type="module">
+import {CONFIG as C} from './config.js'
+const $=s=>document.querySelector(s)
+$('h1').textContent=C.home
+$('#edition').textContent=C.edition
+$('#route').textContent=C.sign
+$('#enter').textContent=C.loading
+import('./main.js').catch(error=>{
+ console.warn(error)
+ $('#route').textContent=C.fallback
+ $('#enter').hidden=true
+})
+</script></body></html>

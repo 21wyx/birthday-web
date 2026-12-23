@@ -1,0 +1,30 @@
+// 示例占位。photo 填本地相对路径，空字符串使用插画。
+export const CONFIG={
+ // 收信人与落款，可用网址参数 to 和 from 覆盖
+ to:'宝贝',from:'远方的我',
+ // 封面、引导和帮助
+ edition:'生日特别篇',loading:'正在点亮小屋…',enter:'点击进入',resume:'继续探索',reset:'重新开始',
+ fallback:'小屋暂时无法加载。请使用支持 WebGL 2 的浏览器，开启硬件加速后刷新。',portrait:'横屏体验更佳',
+ guide:'WASD 移动\n拖动画面转向，点击锁定鼠标，Esc 释放\n对准物件按 E 互动',
+ fingers:'左侧摇杆移动\n右侧滑动转向\n对准物件轻触互动',
+ help:'探索指南',quality:'画质',levels:['低','中','高'],confirm:'确认清空全部进度',cancel:'取消',
+ instructions:'进屋后，左侧电脑通往古城。寻找四件礼物，点亮莲池，进入内殿。',joystick:'移动摇杆',
+ // 终章与长廊
+ envelope:'拆开信封',skip:'点击显示全文',gallery:'回忆长廊',visit:'走进回忆长廊',back:'返回小屋',returnCity:'回到古城',
+ // 引导、打字间隔（毫秒）与各档像素比上限
+ guideMs:5500,typeMs:95,ratio:[.75,1.15,1.6],
+
+ home:'异地补给小屋',city:'莲华古城',memory:'五城回忆',lotus:'莲花印记',sample:'示例占位',
+ start:'点击探索　·　WASD 移动　 E 互动',touch:'左侧移动　右侧滑动视角',walk:'沿石板路走近木门',use:'按 E ',tap:'点按',view:'查看',open:'推开木门',link:'接入',fridge:'开关冰箱',sound:'环境音与音效',close:'关闭',
+ sign:'长沙 ↔ 台州',plates:['湘 A','浙 J'],roads:['西湖 →','← 滕王阁','古城墙 →'],notes:['记得吃饭','今晚视频'],route:'长沙 — 杭州 — 南昌 — 衢州 — 台州',
+ cities:[
+ {name:'长沙',ticket:'茶颜 · 岳麓山 · 校园卡',line:'想和你再走一遍放学那条路。',photo:''},
+ {name:'杭州',ticket:'西湖 · 船票',line:'风吹过湖面，我刚好看向你。',photo:''},
+ {name:'南昌',ticket:'拌粉 · 瓦罐汤小票',line:'早起吃拌粉，汤分你一半。',photo:''},
+ {name:'衢州',ticket:'辣鸭头',line:'嘴上说不辣，手已经去拿你的水了。',photo:''},
+ {name:'台州',ticket:'海边照片 · 信封',line:'下次去海边，想牵着你的手。',photo:''}],
+ food:['臭豆腐','茶颜杯','拌粉','鸭头','麦饼'],zones:['A','B','C'],quiet:'这里最安静',plate:'踩亮金色石板',chest:'打开补给箱',take:'收下',temple:'内殿',final:'最终空投',
+ gifts:[['耳机','戴上它，就像我在你身边说晚安。'],['鼠标垫','下一局，我陪你守点。'],['睡眠耳塞','隔着两座城，也要睡个安稳觉。'],['补给食品：萨拉咪','打瓦累了吃点。']],
+ letterSample:true,
+ letter:'生日快乐，宝贝。愿以后的每一次出发，终点都是你。'
+}

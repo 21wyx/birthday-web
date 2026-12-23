@@ -1,0 +1,28 @@
+﻿# birthday-web
+
+双击 start.bat，用本机 Node 启动服务，访问 http://localhost:18763/ 。按 Ctrl+C 停止。不要直接双击 HTML。手机连接同一可信 Wi-Fi，将 localhost 换成电脑的局域网 IPv4 地址。服务共享当前目录，请勿公开到互联网。
+
+## 操作与路线
+
+封面点击进入，首次会显示三行引导，可点掉。桌面 WASD 行走，拖动画面转向或点击空白处锁定鼠标，Esc 释放。靠近物件，准星变亮后按 E 或点击。E、Esc 或右上角关闭卡片。手机用左侧摇杆走路、右侧滑动转向，轻触画面或提示互动。竖屏也能玩。
+
+沿石板路开门。照片、票根和食物可收集五城回忆，集齐后照片墙会亮灯。左侧电脑直接接入古城，无需先收集回忆。
+
+- A 高台先开箱，再收耳机。C 石匣旁收耳塞。
+- B 踩亮金色石板，等旋转石门打开。走进回廊拿鼠标垫，再往内殿方向找食品。
+- 四盏莲灯亮起后，绕过莲池进入内殿。打开最终空投、拆信，点正文或「点击显示全文」可跳过打字。烟花开始后可进入星空长廊，沿中线前进看两侧照片。左上角可返回小屋或古城。
+
+## 设置与存档
+
+进入后右上角扬声器控制合成环境音和音效。「?」查看操作、选低中高画质或二次确认清空进度。低档关闭阴影并减少粒子，手机像素比最高 1.25。系统启用减少动态效果时关闭镜头起伏、打字、烟花等效果。
+
+进度保存在当前浏览器、当前站点的 localStorage，含城市、礼物、石门、已访问场景与最后场景。刷新点「继续探索」从该场景入口开始。封面「重新开始」直接清空进度，保留画质。不同网址来源之间不共享存档。
+
+## 自定义 config.js
+
+- to 和 from 是信件称呼与签名。可用 /?to=小雨&from=阿南 临时覆盖，正文仍由 letter 决定。改好正式信后设 letterSample 为 false。
+- cities 中 line 是示例句，ticket 是票根描述，photo 留空显示标有「示例占位」的插画。可换成 './photos/changsha.jpg' 等本地路径，建议横向 3:2。礼物名称与文案改 gifts。
+- edition、sign、loading、enter、resume、reset、portrait、fallback 控制封面。guide、fingers、instructions 为桌面、手机和路线提示。help、quality、levels、confirm、cancel、joystick 为设置与控件文案。envelope、skip、gallery、visit、back、returnCity 控制结局和长廊。
+- guideMs 和 typeMs 分别为引导停留和逐字间隔毫秒数。ratio 按低、中、高设置像素比上限。
+
+仅使用本地 Three.js 0.180.0，保留 vendor/three.module.js 与 vendor/three.core.js。无需安装依赖。需要 WebGL 2，加载失败时显示文字提示。
