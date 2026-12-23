@@ -1,0 +1,80 @@
+# Bedside nightstand, Z-up, metres. Sculta-Pipe test asset.
+
+oak = (0.60, 0.40, 0.22)
+walnut = (0.34, 0.21, 0.13)
+inner = (0.42, 0.27, 0.16)
+brass = (0.80, 0.62, 0.32)
+
+# tapered legs
+_leg = cone(0.018, 0.026, 0.16, segs=20)
+  | bevel(bottom_rim, 0.004, 2)
+  | mat("leg_oak", color=oak, roughness=0.55)
+legs = inst(_leg, at=[(0.21, -0.14, 0.08), (-0.21, -0.14, 0.08), (0.21, 0.15, 0.08), (-0.21, 0.15, 0.08)])
+
+# lower shelf
+shelf = box(0.46, 0.35, 0.024)
+  | bevel(all, 0.006, 2)
+  | mat("shelf_walnut", color=walnut, roughness=0.6)
+  | move(0, 0.005, 0.18)
+
+# carcass
+body = box(0.50, 0.40, 0.42)
+  | bevel(vertical, 0.012, 3)
+  | mat("carcass_walnut", color=walnut, roughness=0.55)
+  | move(0, 0, 0.39)
+
+# top slab with rounded edge
+top = box(0.56, 0.46, 0.034)
+  | bevel(all, 0.012, 3)
+  | mat("top_oak", color=oak, roughness=0.45)
+  | move(0, 0, 0.616)
+
+# two drawer fronts
+drawer_top = box(0.44, 0.022, 0.168)
+  | bevel(all, 0.007, 2)
+  | mat("drawer", color=inner, roughness=0.5)
+  | move(0, -0.207, 0.505)
+
+drawer_bottom = box(0.44, 0.022, 0.168)
+  | bevel(all, 0.007, 2)
+  | mat("drawer", color=inner, roughness=0.5)
+  | move(0, -0.207, 0.305)
+
+# brass bar pulls
+_pull = box(0.16, 0.02, 0.02)
+  | bevel(all, 0.006, 2)
+  | add(box(0.018, 0.03, 0.018), at=(-0.06, 0.012, 0))
+  | add(box(0.018, 0.03, 0.018), at=(0.06, 0.012, 0))
+  | mat("brass", color=brass, metallic=0.9, roughness=0.22)
+pull_top = _pull | move(0, -0.235, 0.505)
+pull_bottom = _pull | move(0, -0.235, 0.305)
+
+# books stacked on the shelf
+book1 = box(0.20, 0.28, 0.03)
+  | bevel(all, 0.004, 2)
+  | mat("book_red", color=(0.52, 0.18, 0.18), roughness=0.7)
+  | move(0.08, 0.02, 0.212)
+book2 = box(0.18, 0.25, 0.026)
+  | bevel(all, 0.004, 2)
+  | mat("book_navy", color=(0.16, 0.24, 0.38), roughness=0.7)
+  | move(0.06, 0.03, 0.24)
+
+# book on the top
+book3 = box(0.17, 0.24, 0.03)
+  | bevel(all, 0.004, 2)
+  | mat("book_cream", color=(0.88, 0.80, 0.62), roughness=0.7)
+  | move(0.15, 0.02, 0.648)
+
+# little table lamp
+lamp_base = cyl(0.055, 0.014, 32)
+  | bevel(top_rim, 0.004, 2)
+  | mat("brass", color=brass, metallic=0.9, roughness=0.22)
+  | move(-0.16, 0.04, 0.641)
+lamp_stem = cyl(0.008, 0.22, 16)
+  | mat("brass", color=brass, metallic=0.9, roughness=0.22)
+  | move(-0.16, 0.04, 0.758)
+lamp_shade = cone(0.095, 0.06, 0.12, 32)
+  | bevel(top_rim, 0.004, 2)
+  | smooth(40)
+  | mat("lamp_shade", color=(0.98, 0.86, 0.62), roughness=0.65, emissive=(0.55, 0.36, 0.14))
+  | move(-0.16, 0.04, 0.868)

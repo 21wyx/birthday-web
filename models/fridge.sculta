@@ -1,0 +1,56 @@
+# Fridge with separate freezer and fridge doors, Z-up, metres. Sculta-Pipe test asset.
+
+shell = (0.72, 0.78, 0.76)
+doorc = (0.83, 0.87, 0.85)
+steel = (0.78, 0.80, 0.82)
+dark = (0.10, 0.11, 0.12)
+
+# main body
+body = box(0.60, 0.66, 1.70)
+  | bevel(vertical, 0.02, 3)
+  | mat("fridge_body", color=shell, metallic=0.35, roughness=0.4)
+  | move(0, 0, 0.87)
+
+# freezer door (top)
+freezer = box(0.575, 0.032, 0.43)
+  | bevel(all, 0.018, 3)
+  | mat("fridge_door", color=doorc, metallic=0.45, roughness=0.3)
+  | move(0, -0.343, 1.455)
+
+# fridge door (bottom)
+door = box(0.575, 0.032, 1.205)
+  | bevel(all, 0.018, 3)
+  | mat("fridge_door", color=doorc, metallic=0.45, roughness=0.3)
+  | move(0, -0.343, 0.705)
+
+# dark gap strip between the two doors
+gap = box(0.56, 0.02, 0.014)
+  | mat("fridge_gap", color=dark, roughness=0.8)
+  | move(0, -0.351, 1.234)
+
+# handles (vertical bars with standoffs)
+_handle = box(0.022, 0.028, 0.36)
+  | bevel(all, 0.008, 3)
+  | mat("fridge_steel", color=steel, metallic=0.95, roughness=0.2)
+  | add(box(0.03, 0.03, 0.02), at=(0, 0.015, 0.14))
+  | add(box(0.03, 0.03, 0.02), at=(0, 0.015, -0.14))
+handle_top = _handle | move(0.215, -0.375, 1.36)
+handle_bottom = _handle | move(0.215, -0.375, 0.93)
+
+# feet
+_foot = cyl(0.022, 0.025, 20)
+  | mat("fridge_foot", color=dark, roughness=0.6)
+feet = inst(_foot, at=[(0.23, -0.25, 0.0125), (-0.23, -0.25, 0.0125), (0.23, 0.25, 0.0125), (-0.23, 0.25, 0.0125)])
+
+# magnets and a paper note on the fridge door
+_magnet = box(0.06, 0.008, 0.06)
+  | bevel(all, 0.004, 2)
+  | mat("magnet", color=(0.86, 0.32, 0.28), roughness=0.55)
+mag_a = _magnet | move(-0.16, -0.3625, 1.15)
+mag_b = _magnet | mat("magnet", color=(0.90, 0.76, 0.36), roughness=0.55) | move(-0.05, -0.3625, 0.98)
+mag_c = _magnet | mat("magnet", color=(0.30, 0.55, 0.62), roughness=0.55) | move(0.06, -0.3625, 1.20)
+
+note = box(0.16, 0.006, 0.14)
+  | bevel(all, 0.003, 2)
+  | mat("note_paper", color=(0.93, 0.89, 0.78), roughness=0.8)
+  | move(-0.10, -0.361, 1.06)

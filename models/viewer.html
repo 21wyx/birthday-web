@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sculta 模型对比</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1b2422;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#f4e8d5}
+#info{position:fixed;top:16px;left:16px;z-index:2;font-size:14px;line-height:1.7;text-shadow:0 1px 3px #000;pointer-events:none}
+#info b{font-size:18px}
+#hint{position:fixed;bottom:14px;left:0;right:0;text-align:center;font-size:13px;opacity:.75;z-index:2;pointer-events:none}
+</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js","three/addons/":"../vendor/jsm/"}}</script>
+</head>
+<body>
+<div id="info"><b>Sculta 0.4.7 生成的模型</b><br>左：床头柜 ｜ 右：冰箱（双门 + 把手 + 磁贴/便签）<br>每件都是带倒角的分件 GLB，可直接给 Three.js 加载</div>
+<div id="hint">拖动旋转 · 滚轮缩放 · 右键平移</div>
+<script type="module">
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const renderer = new T.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.outputColorSpace = T.SRGBColorSpace;
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+
+const scene = new T.Scene();
+scene.background = new T.Color(0x1b2422);
+scene.fog = new T.Fog(0x1b2422, 6, 14);
+
+const camera = new T.PerspectiveCamera(38, innerWidth/innerHeight, 0.05, 60);
+camera.position.set(1.9, 1.35, 3.1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0.05, 0.8, 0);
+controls.enableDamping = true;
+controls.minDistance = 1.2; controls.maxDistance = 9;
+controls.maxPolarAngle = Math.PI*0.495;
+
+scene.add(new T.HemisphereLight(0xbfd4ff, 0x4a3527, 0.55));
+const key = new T.DirectionalLight(0xffe2b8, 2.2);
+key.position.set(2.6, 3.5, 2.8); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+const sc = key.shadow.camera; sc.left=-3; sc.right=3; sc.top=3; sc.bottom=-2; sc.near=0.5; sc.far=12; key.shadow.bias=-0.0005;
+scene.add(key);
+const rim = new T.DirectionalLight(0x9fc4ff, 0.8);
+rim.position.set(-2.5, 2.2, -2.0); scene.add(rim);
+const warm = new T.PointLight(0xffb066, 3, 3.5, 2);
+warm.position.set(-1.1, 0.95, 0.4); scene.add(warm);
+
+const ground = new T.Mesh(new T.PlaneGeometry(20,20), new T.MeshStandardMaterial({color:0x3b342c, roughness:0.95}));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+const wall = new T.Mesh(new T.PlaneGeometry(20,6), new T.MeshStandardMaterial({color:0x4a3d32, roughness:1}));
+wall.position.set(0,3,-2.2); wall.receiveShadow = true; scene.add(wall);
+
+const loader = new GLTFLoader();
+function load(url, x, rotY){
+  return new Promise((resolve,reject)=>{
+    loader.load(url, g=>{
+      g.scene.position.set(x, 0, 0);
+      g.scene.rotation.y = rotY||0;
+      g.scene.traverse(o=>{ if(o.isMesh){ o.castShadow = true; o.receiveShadow = true; if(o.material) o.material.needsUpdate = true; } });
+      scene.add(g.scene);
+      const box = new T.Box3().setFromObject(g.scene);
+      if(box.min.y < 0) g.scene.position.y -= box.min.y;
+      resolve(g);
+    }, undefined, reject);
+  });
+}
+Promise.all([
+  load('nightstand.glb', -0.6, 0.35),
+  load('fridge.glb', 0.7, -0.3)
+]).then(()=>{ window.__ready = true; }).catch(e=>{ console.error(e); document.getElementById('hint').textContent = '加载失败: '+e.message; });
+
+addEventListener('resize', ()=>{ camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+renderer.setAnimationLoop(()=>{ controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>
