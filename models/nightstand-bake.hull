@@ -1,0 +1,5 @@
+nightstand
+  | weld(eps=1e-4)
+  | fix_normals()
+  | uv_pack(angle=45, margin=0.01)
+  | bake_maps(res=512, samples=8, ao="sdf")
