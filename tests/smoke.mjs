@@ -87,6 +87,7 @@ try{
  await held.continue()
  await waitText('#enter','点击进入')
  assert.ok(await page.isEnabled('#enter'))
+ assert.ok(await page.isHidden('#gateInput')&&await page.isHidden('#gateGo'))
  assert.equal(await page.getAttribute('#loadbar','aria-valuenow'),'100')
  assert.deepEqual(finished.slice().sort(),houseAssets.sort())
  assert.deepEqual(cityAssets(requests),[])
@@ -279,6 +280,7 @@ try{
  await page.reload();await waitText('#enter','继续探索')
  assert.deepEqual(cityAssets(requests),[])
  await Promise.all([cityLoaded(),enter()]);await waitText('#progress b','4 / 4')
+ assert.ok(Math.abs(await page.evaluate(()=>world.camera.position.z)+6.8)<.001)
  await page.evaluate(()=>document.querySelector('#returnCity').click())
  await page.waitForLoadState('networkidle')
  assert.deepEqual(cityAssets(requests).sort(),cityFiles)
@@ -300,6 +302,91 @@ try{
  assert.equal(await page.evaluate(()=>window.audioContext),undefined)
  assert.deepEqual(errors,[])
  console.log('PASS quality, reset, silent fallback, no console errors or HTTP errors')
+
+ const position=()=>page.evaluate(()=>{
+ const {position:{x,z},rotation:{y:yaw}}=world.camera
+ return {x,z:+z.toFixed(3),yaw}
+ })
+ const homeEntry={x:0,z:10,yaw:0}
+ await page.evaluate(()=>{
+ world.camera.position.set(1.23456,1.65,9.12345)
+ world.camera.rotation.y=.65432
+ window.dispatchEvent(new Event('pagehide'))
+ })
+ const pos={x:1.235,z:9.123,yaw:.654}
+ assert.deepEqual((await saved()).pos,pos)
+ await page.evaluate(()=>{world.camera.rotation.y=-.7654})
+ await page.reload();await waitText('#enter','继续探索')
+ assert.equal((await saved()).pos.yaw,-.765)
+ await page.reload();await enter()
+ assert.deepEqual(await position(),{...pos,yaw:-.765})
+ console.log('PASS position and yaw on exit, cover reload and resume')
+
+ await page.click('#help')
+ assert.ok(await page.isHidden('#saveBox'))
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{
+ writeText:async text=>{window.copied=text}
+ }}))
+ await page.click('#exportSave');await waitText('#copyStatus','进度已复制')
+ const exported=await saved()
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(window.copied)),exported)
+ await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('denied')}})
+ await page.click('#exportSave');await waitText('#copyStatus','请复制下面的进度码')
+ assert.deepEqual(JSON.parse(await page.inputValue('#saveBox')),exported)
+ assert.ok(await page.locator('#saveBox').evaluate(el=>el.selectionStart===0&&el.selectionEnd===el.value.length))
+ await page.click('#share');await waitText('#copyStatus','请手动复制链接')
+ assert.ok((await page.inputValue('#shareUrl')).startsWith(url+'?to='))
+ await page.click('#importSave')
+ for(const code of ['{','null','[]',...[
+ {memories:[5]},{memories:[.5]},{gifts:[-1]},{gifts:[4]},{gate:1},{last:'unknown'},
+ {visited:false},{pos:null},{pos:{...pos,yaw:'0'}}
+ ].map(data=>JSON.stringify({...exported,...data}))]){
+ await page.fill('#saveBox',code)
+ await page.click('#importSave');await waitText('#copyStatus','进度码无效')
+ assert.deepEqual(await saved(),exported)
+ }
+ async function importCode(data){
+ await page.fill('#saveBox',JSON.stringify(data))
+ await Promise.all([page.waitForEvent('load'),page.click('#importSave')])
+ await waitText('#enter','继续探索')
+ assert.deepEqual(await saved(),data)
+ await enter()
+ }
+ const legacy={memories:[0,4],gifts:[3],gate:true,visited:['home','city'],last:'home'}
+ await importCode({...legacy,pos})
+ assert.deepEqual(await position(),pos)
+ await waitText('#progress b','2 / 5')
+ console.log('PASS clipboard, manual export, sharing, invalid and valid save imports')
+ await page.click('#help');await page.click('#importSave')
+ await importCode(legacy)
+ assert.deepEqual(await position(),homeEntry)
+ assert.deepEqual((await saved()).gifts,[3])
+ console.log('PASS legacy save without position')
+
+ for(const [last,x,z,entry] of [['home',3.5,7,homeEntry],['city',50,1,{x:0,z:8.7,yaw:0}]]){
+ await page.click('#help');await page.click('#importSave')
+ await importCode({...legacy,last,pos:{x,z,yaw:1}})
+ assert.deepEqual(await position(),entry)
+ }
+ await page.evaluate(()=>document.querySelector('#visit').click())
+ assert.equal((await saved()).pos,undefined)
+ await page.click('#back')
+ assert.deepEqual(await position(),homeEntry)
+ console.log('PASS blocked and out-of-bounds positions, gallery return')
+
+ await page.route('**/config.js',async route=>{
+ const response=await route.fetch()
+ await route.fulfill({response,body:(await response.text()).replace("gate:''","gate:'lotus'")})
+ })
+ await page.reload();await page.waitForSelector('#gateInput')
+ assert.ok(await page.isDisabled('#enter'))
+ await page.fill('#gateInput','lotus ');await page.click('#gateGo')
+ await waitText('#gateStatus','暗号不对')
+ assert.ok(await page.isVisible('body.waiting'))
+ await page.fill('#gateInput','lotus');await page.press('#gateInput','Enter')
+ await page.waitForSelector('body:not(.waiting)')
+ assert.deepEqual(errors,[])
+ console.log('PASS optional entry gate and exact matching')
 }finally{
  await browser?.close()
  server?.kill()

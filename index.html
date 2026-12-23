@@ -6,6 +6,7 @@
 <section id="cover"><div><span id="edition"></span><h1></h1><div id="route"></div>
 <button id="enter" disabled><span></span> <span id="loadpct">0%</span></button>
 <div id="loadbar" role="progressbar" aria-label="小屋加载进度" aria-valuenow="0"><i></i></div>
+<form id="entryGate" hidden><input id="gateInput" type="password"><button id="gateGo"></button><output id="gateStatus"></output></form>
 <button id="restart" hidden></button><span id="portrait"></span></div></section>
 <main>
 <button id="guide" hidden></button><button id="help">?</button>
@@ -22,7 +23,9 @@
 <label><span></span> <select id="quality"></select></label>
 <label><span></span> <select id="sensitivity"></select></label>
 <label><span></span> <input id="volume" type="range" min="0" max="100" value="100"></label>
-<button id="share"></button><output id="copyStatus"></output><input id="shareUrl" readonly hidden>
+<button id="share"></button><input id="shareUrl" readonly hidden>
+<button id="exportSave"></button><button id="importSave"></button>
+<output id="copyStatus"></output><textarea id="saveBox" rows="4" hidden></textarea>
 <button id="reset"></button><div id="confirmBox" hidden><button id="confirm"></button><button id="cancel"></button></div></dialog>
 <script type="module">
 import {CONFIG as C} from './config.js'

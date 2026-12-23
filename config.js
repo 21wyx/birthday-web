@@ -4,6 +4,8 @@ export const CONFIG={
  to:'宝贝',from:'远方的我',
  // 封面、引导和帮助
  edition:'生日特别篇',loading:'正在点亮小屋…',enter:'点击进入',resume:'继续探索',reset:'重新开始',
+ // 可选入口口令。留空时关闭口令入口。
+ gate:'',gateHint:'请输入暗号',gateWrong:'暗号不对',
  fallback:'小屋暂时无法加载。请使用支持 WebGL 2 的浏览器，开启硬件加速后刷新。',portrait:'横屏体验更佳',
  guide:'WASD 移动\n拖动画面转向，点击锁定鼠标，Esc 释放\n对准物件按 E 互动',
  fingers:'左侧摇杆移动\n右侧滑动转向\n对准物件轻触互动',
@@ -19,6 +21,9 @@ export const CONFIG={
  // 视角灵敏度、总音量与分享操作
  volume:'音量',
  sensitivity:'视角灵敏度',share:'复制分享链接',copied:'链接已复制',manualCopy:'请手动复制链接',
+ // 进度码复制、粘贴和校验提示
+ exportSave:'导出进度',importSave:'导入进度',saveBefore:'请复制下面的进度码',saveAfter:'进度已复制',saveBad:'进度码无效',
+ savePaste:'粘贴进度码后，再点「导入进度」',
  // 终章与长廊
  envelope:'拆开信封',skip:'点击显示全文',gallery:'回忆长廊',visit:'走进回忆长廊',back:'返回小屋',returnCity:'回到古城',
  // 引导、打字间隔（毫秒）与各档像素比上限

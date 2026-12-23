@@ -26,13 +26,16 @@ body{--top:max(16px,env(safe-area-inset-top));--right:max(14px,env(safe-area-ins
 #edition:before,#edition:after{content:'';display:inline-block;width:36px;height:1px;background:#ffdc96;vertical-align:middle;margin:0 15px}
 h1{font:700 clamp(32px,5vw,62px) 'STSong',serif;letter-spacing:.13em;margin:10px 0;text-shadow:0 2px 16px #101634}
 #route{letter-spacing:.22em;max-width:88vw;line-height:1.8}
-#enter,#visit,#reset,#confirm,#cancel,#skip{margin:18px auto 0;padding:0 32px}
-#enter{background:#ffe2a5;color:#312641;letter-spacing:.18em;min-width:186px;height:50px;font-weight:bold}
+#enter,#gateGo,#visit,#reset,#confirm,#cancel,#skip{margin:18px auto 0;padding:0 32px}
+#enter,#gateGo{background:#ffe2a5;color:#312641;letter-spacing:.18em;min-width:186px;height:50px;font-weight:bold}
+#gateInput{display:block;width:186px;margin:18px auto 0;text-align:center}
+#gateGo{margin-top:8px}
+#gateStatus:not(:empty){display:block;margin-top:8px;color:#ffb6a8}
 #enter:disabled{cursor:wait;letter-spacing:.06em;transform:none}
 #loadpct{min-width:4ch;margin-left:6px;font-variant-numeric:tabular-nums;letter-spacing:0}
 #loadbar{width:186px;height:3px;margin:10px auto -13px;background:#ffe2a538;border-radius:3px;overflow:hidden;transition:opacity .26s}
 #loadbar i{display:block;height:100%;background:#ffe2a5;transform-origin:left;transform:scaleX(0);transition:transform .15s}
-#enter:enabled+#loadbar{opacity:0}
+#loadbar[aria-hidden=true]{opacity:0}
 #restart{margin:auto;background:transparent}
 #portrait{display:none;font-size:13px;color:#cdd7ef;margin-top:10px}
 @media(orientation:portrait){#portrait{display:block}}
@@ -54,12 +57,13 @@ dialog p{white-space:pre-line}
 #dismiss{position:absolute;right:6px;top:6px;font-size:23px}
 #settings{overflow-y:auto;overscroll-behavior:contain}
 #settings label{display:flex;align-items:center;justify-content:space-between;margin:8px}
-select,#shareUrl{font:inherit;font-size:16px;padding:10px;border-radius:9px;min-height:44px;border:1px solid #bcac92;color:#192847;background:white;box-sizing:border-box}
+select,#shareUrl,#saveBox,#gateInput{font:inherit;font-size:16px;padding:10px;border-radius:9px;min-height:44px;border:1px solid #bcac92;color:#192847;background:white;box-sizing:border-box}
 select{min-width:100px}
 #volume{margin:0;height:44px;accent-color:#192847;cursor:pointer}
 #share{margin:16px auto 0;padding:0 24px}
+#exportSave,#importSave{display:inline-flex;margin:10px 4px 0;padding:0 18px}
 #copyStatus:not(:empty){display:block;margin-top:8px;font-size:14px}
-#shareUrl{width:100%;margin-top:6px;user-select:text}
+#shareUrl,#saveBox{width:100%;margin-top:6px;user-select:text}
 @media(pointer:coarse) and (orientation:portrait){
  #settings{box-sizing:border-box;width:min(92vw,386px);max-height:calc(100dvh - 176px);margin-top:var(--top)}
  #hint{max-width:calc(100vw - 155px);white-space:normal}
@@ -72,7 +76,10 @@ strong{display:block;text-align:right}
 @keyframes unfold{from{opacity:0;transform:scaleY(.2)}}
 @media(max-height:500px){#cover>div{margin-bottom:4vh}h1{margin:4px 0}#enter{margin-top:8px}}
 @media(prefers-reduced-motion:no-preference){
-main>*:not([hidden]),dialog button{animation:appear .26s}
+main>*:not([hidden]),dialog button,#entryGate{animation:appear .26s}
+#saveBox,#gateStatus{transition:opacity .18s,display .18s allow-discrete}
+#saveBox[hidden],#gateStatus:empty{opacity:0}
+@starting-style{#saveBox:not([hidden]),#gateStatus:not(:empty){opacity:0}}
 #guide,#objective{transition:transform .17s,opacity .18s,display .18s allow-discrete}
 #guide[hidden],#objective[hidden]{opacity:0}
 dialog{transition:opacity .22s,display .22s allow-discrete,overlay .22s allow-discrete}

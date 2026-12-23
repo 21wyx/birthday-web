@@ -100,9 +100,19 @@ function progress(){
 
 let drag
 const velocity=new T.Vector3(),desired=new T.Vector3()
-function save(){
- localStorage.setItem(storageKey,JSON.stringify({...saved,memories:[...memories],gifts:[...gifts],gate}))
+function validPosition(pos){
+ return pos&&[pos.x,pos.z,pos.yaw].every(Number.isFinite)
 }
+function save(){
+ if(!active||root!==rooms[saved.last])return
+ if(root===home||root===city)saved.pos={x:+p.x.toFixed(3),z:+p.z.toFixed(3),yaw:+camera.rotation.y.toFixed(3)}
+ else delete saved.pos
+ const code=JSON.stringify({...saved,memories:[...memories],gifts:[...gifts],gate})
+ localStorage.setItem(storageKey,code)
+ return code
+}
+addEventListener('pagehide',save)
+addEventListener('beforeunload',save)
 function pause(){
  keys.clear();joy.set(0,0);velocity.setScalar(0);drag=null
  if(document.pointerLockElement)document.exitPointerLock()
@@ -137,11 +147,15 @@ function travel(name){
  setScene(name)
  scene.environment=root===city?cityEnv:homeEnv
  for(const room of Object.values(rooms))room.visible=room===root
+ const {pos}=saved
+ p.set(0,1.65,root===home?10:root===city?8.7:6.5)
+ camera.rotation.set(root===home?.092:-.09,0,0,'YXZ')
+ if(name===saved.last&&root!==gallery&&validPosition(pos)&&!blocked(pos.x,pos.z)){
+ p.x=pos.x;p.z=pos.z;camera.rotation.y=pos.yaw
+ }
  saved.last=name
  if(!saved.visited.includes(name))saved.visited.push(name)
  $('nav').hidden=root!==gallery
- p.set(0,1.65,root===home?10:root===city?8.7:6.5)
- camera.rotation.set(root===home?.092:-.09,0,0,'YXZ')
  showObjective(root===city||root===home&&(opened||memories.size>0))
  progress();save()
 }
@@ -253,6 +267,7 @@ function aim(){
  $('#dot').classList.toggle('active',!!current)
 }
 function blocked(x,z){
+ if(root===city&&(Math.abs(x)>10||Math.abs(z)>10))return true
  if(root===gallery&&(Math.abs(x)>3.5||z>8||z< -13))return true
  if(root===home&&(Math.abs(x)>6.35||z>11.6||z< -7.6))return true
  return walls.some(w=>w.root===root&&Math.abs(x-w.x)<w.w/2+.23&&Math.abs(z-w.z)<w.d/2+.23&&w.enabled())
@@ -305,25 +320,55 @@ guide.onclick=()=>guide.hidden=true
 $('#settings p+p').textContent=C.instructions
 $('#heading').textContent=$('#help').ariaLabel=C.help
 $('#dismiss').ariaLabel=C.close;stick.ariaLabel=C.joystick
-const shareUrl=$('#shareUrl'),copyStatus=$('#copyStatus')
+const shareUrl=$('#shareUrl'),copyStatus=$('#copyStatus'),saveBox=$('#saveBox')
 $('#help').onclick=()=>{
  play('ui')
- pause();confirmReset(false);shareUrl.hidden=true;copyStatus.textContent=''
+ pause();confirmReset(false);shareUrl.hidden=true;saveBox.hidden=true;copyStatus.textContent=''
  settings.showModal();settings.scrollTop=0
 }
 $('#share').textContent=C.share
 shareUrl.ariaLabel=C.manualCopy
-$('#share').onclick=async()=>{
- const url=new URL(location.href)
- if(!url.search)url.search=new URLSearchParams({to:C.to,from:C.from})
+async function copy(text,box,success,manual){
+ shareUrl.hidden=saveBox.hidden=true
  try{
- await navigator.clipboard.writeText(url.href)
- shareUrl.hidden=true;copyStatus.textContent=C.copied
+ await navigator.clipboard.writeText(text)
+ copyStatus.textContent=success
  }catch{
- copyStatus.textContent=C.manualCopy;shareUrl.hidden=false
- shareUrl.value=url.href;shareUrl.focus();shareUrl.select()
+ copyStatus.textContent=manual;box.hidden=false
+ box.value=text;box.focus();box.select()
  }
  copyStatus.scrollIntoView({block:'nearest'})
+}
+$('#share').onclick=()=>{
+ const url=new URL(location.href)
+ if(!url.search)url.search=new URLSearchParams({to:C.to,from:C.from})
+ return copy(url.href,shareUrl,C.copied,C.manualCopy)
+}
+function validSave(value){
+ if(!value||typeof value!=='object'||Array.isArray(value))return false
+ if(!Array.isArray(value.memories)||value.memories.some(i=>!Number.isInteger(i)||i<0||i>4))return false
+ if(!Array.isArray(value.gifts)||value.gifts.some(i=>!Number.isInteger(i)||i<0||i>3))return false
+ if(typeof value.gate!=='boolean'||!['home','city','gallery'].includes(value.last))return false
+ return Array.isArray(value.visited)&&(value.pos===undefined||validPosition(value.pos))
+}
+$('#exportSave').textContent=C.exportSave
+$('#importSave').textContent=saveBox.ariaLabel=C.importSave
+$('#exportSave').onclick=()=>copy(save(),saveBox,C.saveAfter,C.saveBefore)
+$('#importSave').onclick=()=>{
+ if(saveBox.hidden){
+ shareUrl.hidden=true;saveBox.hidden=false;saveBox.value=''
+ copyStatus.textContent=C.savePaste;saveBox.focus()
+ return
+ }
+ let value
+ try{value=JSON.parse(saveBox.value)}catch{copyStatus.textContent=C.saveBad;return}
+ if(!validSave(value)){copyStatus.textContent=C.saveBad;return}
+ localStorage.setItem(storageKey,JSON.stringify(value))
+ reload()
+}
+function reload(){
+ active=false // 跳过离页保存，保留刚导入或清空的进度
+ location.reload()
 }
 $('#dismiss').onclick=()=>{play('ui');settings.close()}
 function confirmReset(show){
@@ -332,7 +377,7 @@ function confirmReset(show){
 $('#reset').onclick=()=>confirmReset(true)
 $('#cancel').onclick=()=>confirmReset(false)
 $('#restart').textContent=C.reset
-$('#restart').onclick=$('#confirm').onclick=()=>{localStorage.removeItem(storageKey);location.reload()}
+$('#restart').onclick=$('#confirm').onclick=()=>{localStorage.removeItem(storageKey);reload()}
 for(const control of [quality,sensitivity,volume])control.labels[0].querySelector('span').textContent=C[control.id]
 for(const select of [quality,sensitivity]){
  C.levels.forEach(name=>select.add(new Option(name)))
@@ -362,7 +407,7 @@ $('#returnCity').onclick=()=>travel('city')
 const fresh=!saved.visited.length
 $('#restart').hidden=fresh
 render()
-const enter=$('#enter'),bar=$('#loadbar'),pct=$('#loadpct')
+const enter=$('#enter'),bar=$('#loadbar'),pct=$('#loadpct'),gateInput=$('#gateInput'),gateGo=$('#gateGo'),gateStatus=$('#gateStatus')
 const photoUrls=C.cities.map(c=>c.photo).filter(Boolean)
 let photosDone=0
 function showLoad(value){
@@ -375,7 +420,10 @@ function enableEntry(){
  manager.onProgress=manager.onLoad=undefined
  bar.ariaHidden='true'
  enter.textContent=fresh?C.enter:C.resume
- enter.disabled=false
+ if(C.gate){
+ gateInput.placeholder=gateInput.ariaLabel=C.gateHint;gateGo.textContent=enter.textContent
+ $('#entryGate').hidden=false;enter.hidden=true
+ }else enter.disabled=false
 }
 const loadTimeout=setTimeout(enableEntry,8000-performance.now())
 manager.onLoad=()=>{showLoad(100);enableEntry()}
@@ -395,4 +443,10 @@ enter.onclick=()=>{
  setTimeout(()=>guide.hidden=true,C.guideMs)
  }
  renderer.setAnimationLoop(frame)
+}
+$('#entryGate').onsubmit=e=>{
+ e.preventDefault()
+ if(gateInput.value!==C.gate){gateStatus.textContent=C.gateWrong;return}
+ gateStatus.textContent=''
+ enter.disabled=false;enter.click()
 }

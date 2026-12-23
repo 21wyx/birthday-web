@@ -5,3 +5,11 @@ codex-v*.done
 brief.md
 improve*.md
 shots/
+dist/
+models/viewer.html
+models/hypbr-viewer.html
+models/viewer-shot.png
+models/hypbr-viewer.png
+models/pine.glb
+models/pine-preview.png
+models/oak-rigged.glb

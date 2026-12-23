@@ -2,7 +2,7 @@
 
 在线版（手机可直接打开）：https://21wyx.github.io/birthday-web/ （GitHub Pages，由 github.com/21wyx/birthday-web 的 main 分支发布）
 
-本地预览：双击 start.bat，用本机 Node 启动服务，访问 http://localhost:18763/ 。按 Ctrl+C 停止。不要直接双击 HTML。
+本地预览：双击 `start.bat`。有 Node 时使用 `server.cjs`，没有 Node 时自动使用兼容 PowerShell 5.1 的 `serve.ps1`，访问 http://localhost:18763/ 。按 Ctrl+C 停止。不要直接双击 HTML。
 
 ## 操作与路线
 
@@ -22,7 +22,9 @@
 
 小屋和星空长廊使用夜色环境反射，古城使用夕阳反射，中高画质开启 GTAO 接触阴影和飘落花瓣，系统启用减少动态效果时关闭花瓣。
 
-进度保存在当前浏览器、当前站点的 localStorage，含城市、礼物、石门、已访问场景与最后场景。刷新点「继续探索」从该场景入口开始。封面「重新开始」直接清空进度，保留画质。不同网址来源之间不共享存档。
+进度保存在当前浏览器、当前站点的 localStorage，含回忆、礼物、石门和已访问场景。刷新后点「继续探索」可恢复小屋或古城的位置和朝向。长廊、无位置的旧存档和无法站立的位置都从场景入口开始。封面「重新开始」直接清空进度，保留画质。
+
+不同网址来源之间不共享存档。换浏览器或从在线版转到离线版时，在「?」中点「导出进度」。若浏览器无法自动复制，请手动复制选中的进度码。在目标页面进入游戏，点「?」中的「导入进度」，粘贴后再点一次「导入进度」。有效的进度码会覆盖本地进度并刷新页面。
 
 ## 自定义 config.js
 
@@ -30,6 +32,11 @@
 - cities 中 line 是示例句，ticket 是票根描述，photo 留空显示标有「示例占位」的插画。可换成 './photos/changsha.jpg' 等本地路径，建议横向 3:2。礼物名称与文案改 gifts。
 - edition、sign、loading、enter、resume、reset、portrait、fallback 控制封面。guide、fingers、instructions 为桌面、手机和路线提示。help、quality、levels、sensitivity、volume、confirm、cancel、joystick 为设置与控件文案。envelope、skip、gallery、visit、back、returnCity 控制结局和长廊。
 - guideMs 和 typeMs 分别为引导停留和逐字间隔毫秒数。ratio 按低、中、高设置像素比上限。
+- gate 留空时关闭入口暗号。设置后需完整匹配才能进入，gateHint 和 gateWrong 控制提示。暗号在前端源码中可见，仅用于互动。
+
+## 离线包
+
+在 Windows 项目根目录运行 `node tools/build-offline.mjs`，脚本用系统 PowerShell 的 `Compress-Archive` 生成 `dist/birthday-web-offline.zip`。完整解压后打开 `birthday-web` 文件夹，双击 `start.bat`，浏览器会自动打开。离线运行无需安装 Node 或联网。如果自定义了照片，请把照片按配置的相对路径放进解压后的文件夹。
 
 仅使用本地 Three.js 0.180.0，保留 vendor/three.module.js 与 vendor/three.core.js。无需安装依赖。需要 WebGL 2，加载失败时显示文字提示。
 
