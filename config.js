@@ -23,6 +23,8 @@ export const CONFIG={
  // 引导、打字间隔（毫秒）与各档像素比上限
  guideMs:5500,typeMs:95,ratio:[.75,1.15,1.6],
 
+ // 关门时门洞被占用的提示和补给箱合盖操作
+ blocked:'门洞被挡住了',closeChest:'合上补给箱',
  home:'异地补给小屋',city:'莲华古城',memory:'五城回忆',lotus:'莲花印记',sample:'示例占位',
  start:'点击探索　·　WASD 移动　 E 互动',touch:'左侧移动　右侧滑动视角',walk:'沿石板路走近木门',use:'按 E ',tap:'点按',view:'查看',open:'推开木门',closeDoor:'关上木门',openTemple:'打开内殿门',closeTemple:'关上内殿门',link:'接入',fridge:'开关冰箱',sound:'环境音与音效',close:'关闭',
  sign:'长沙 ↔ 台州',plates:['湘 A','浙 J'],roads:['西湖 →','← 滕王阁','古城墙 →'],notes:['记得吃饭','今晚视频'],route:'长沙 — 杭州 — 南昌 — 衢州 — 台州',

@@ -5,6 +5,8 @@ svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:ro
 #progress{top:4%;left:3%;padding:0 17px;letter-spacing:1px}#progress svg,b{color:#ffda93}b{font:600 15px system-ui}
 #sound{right:3%;top:4%}#hint,#dot{left:50%;translate:-50% -50%;white-space:nowrap}
 #hint{top:85%;padding:3px 21px;border-color:#ffda9380;background:#10182ce8;box-shadow:0 4px 14px #07132c40;font-weight:600;letter-spacing:.04em}#hint:empty{opacity:0;pointer-events:none}
+#toast{position:fixed;bottom:calc(15% + 32px);left:50%;translate:-50%;padding:7px 14px;border-radius:20px;background:#10182ce8;color:#ffda93;font-size:14px;pointer-events:none;transition:opacity .18s,transform .18s}
+#toast:empty{opacity:0;transform:translateY(4px)}
 #dot{position:fixed;top:50%;background:white;border-radius:50%;width:5px;height:5px;box-shadow:0 0 4px #362016;pointer-events:none}
 #dot.active{outline:1px solid #fff;outline-offset:5px}
 #stick{display:none;bottom:8%;left:7%;width:108px;height:108px;border-radius:50%;background:#ffffff24}#stick i{background:#fffd;border-radius:50%;width:44px;height:44px}

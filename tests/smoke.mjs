@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {createRequire} from 'node:module'
+import {setTimeout as delay} from 'node:timers/promises'
+
+const require=createRequire(import.meta.url)
+let playwright
+try{
+ playwright=require.resolve('playwright-core')
+}catch(error){
+ if(error.code!=='MODULE_NOT_FOUND')throw error
+ playwright='D:/dsh1/artemis-christmas-spaceship/node_modules/playwright-core'
+}
+const {chromium}=require(playwright)
+const executablePath=process.env.CHROME_PATH??'C:/Program Files/Google/Chrome/Application/chrome.exe'
+const url='http://127.0.0.1:18763/'
+const available=()=>fetch(url,{signal:AbortSignal.timeout(1000)}).then(r=>r.ok,()=>false)
+let server,browser
+try{
+ if(!await available()){
+ server=spawn('node',['server.cjs'],{cwd:new URL('../',import.meta.url),stdio:'inherit'})
+ for(let i=0;!await available();i++){
+ assert.ok(i<50&&server.exitCode===null,'server.cjs failed to start')
+ await delay(100)
+ }
+ }
+ browser=await chromium.launch({headless:true,executablePath,args:['--enable-unsafe-swiftshader']})
+ const page=await browser.newPage({viewport:{width:560,height:380}})
+ const errors=[]
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+ page.on('pageerror',e=>errors.push(e.message))
+ page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
+ await page.addInitScript(()=>localStorage.setItem('birthday.quality','0'))
+ const press=()=>page.keyboard.press('e')
+ const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('birthday.v2')))
+ const waitText=(selector,text)=>page.waitForFunction(([s,t])=>document.querySelector(s).textContent===t,[selector,text])
+ const hint=label=>waitText('#hint',label?'按 E '+label:'')
+ async function enter(){
+ await page.click('#enter')
+ await page.evaluate(async()=>{window.world=await import('/world.js')})
+ await page.waitForSelector('body:not(.waiting)')
+ }
+ async function pose(x,y,z,tx=x,ty=y,tz=z-1){
+ await page.evaluate(async([x,y,z,tx,ty,tz])=>{
+ const {camera}=world
+ camera.position.set(x,y,z)
+ camera.lookAt(tx,ty,tz)
+ await new Promise(requestAnimationFrame)
+ await new Promise(requestAnimationFrame)
+ },[x,y,z,tx,ty,tz])
+ }
+ async function floor(x,z,height){
+ await pose(x,1.65,z)
+ await page.waitForFunction(y=>Math.abs(world.camera.position.y-y)<.002,1.65+height)
+ }
+ async function collect(title){
+ await press()
+ await page.waitForSelector('#card[open]')
+ assert.equal(await page.textContent('#title'),title)
+ await press()
+ await page.waitForSelector('#card:not([open])',{state:'attached'})
+ }
+
+ await page.goto(url)
+ await enter()
+ assert.deepEqual(errors,[])
+ console.log('PASS startup, Chrome '+browser.version())
+ await page.keyboard.down('w')
+ await hint('推开木门')
+ await page.keyboard.up('w')
+ await press();await hint('关上木门')
+ await press();await hint('推开木门')
+ await press();await hint('关上木门')
+ await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+ await pose(0,1.981,.46,0,1.55,.2)
+ await press();await waitText('#toast','门洞被挡住了')
+ await page.keyboard.down('s')
+ await page.waitForFunction(()=>world.camera.position.z>.8)
+ await page.keyboard.up('s')
+ await waitText('#toast','');await hint('关上木门')
+ await floor(3,.6,0);await floor(0,1.07,.121);await floor(0,-.6,.33)
+ await pose(-.3,1.98,-1.58,-3.441,1.621,-1.58)
+ await hint('') // 打开的门板挡住电脑
+ await pose(-1.6,1.98,-1.58,-3.441,1.621,-1.58)
+ await hint('接入')
+ console.log('PASS wooden door, blocked toast, porch and line of sight')
+
+ await pose(3.5,1.65,9)
+ await page.keyboard.down('w')
+ await delay(2500)
+ await page.waitForFunction(()=>world.camera.position.z<7.41)
+ await page.keyboard.up('w')
+ const z=await page.evaluate(()=>world.camera.position.z)
+ assert.ok(z>=7.33&&z<7.41,'fence z='+z)
+ await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+ console.log('PASS fence z='+z.toFixed(3))
+
+ const {cities,food,gifts}=await page.evaluate(async()=>(await import('/config.js')).CONFIG)
+ for(const [i,{name}] of cities.entries()){
+ const x=(i-2)*.764
+ await pose(x,1.98,-6,x,2.311+.082*x*x,-7.639)
+ await hint('查看'+name);await collect(name)
+ }
+ await pose(-4.447,1.98,-6,-4.447,1.655,-7.39)
+ await hint('查看'+cities[0].name);await collect(cities[0].ticket)
+ await pose(2.126,1.98,-2,2.126,1.236,-3.295)
+ await hint('查看'+food[0]);await collect(food[0])
+ await pose(4.456,1.98,-2,4.456,1.579,-1.08)
+ await hint('开关冰箱');await press()
+ assert.deepEqual((await saved()).memories,[0,1,2,3,4])
+ console.log('PASS five memories, ticket, food and fridge')
+
+ // 临时切场景测试内殿，刷新后继续真实存档。
+ await page.evaluate(async()=>{
+ const {home,city,setRoot}=world
+ const {gifts}=await import('/city.js')
+ home.visible=false;city.visible=true;setRoot(city)
+ for(let i=0;i<4;i++)gifts.add(i)
+ })
+ await pose(0,1.65,-4.6,0,1.8,-5.62)
+ await hint('关上内殿门');await press();await hint('打开内殿门')
+ await press();await hint('关上内殿门')
+ await pose(0,1.65,-5.45,0,1.85,-5.62)
+ await press();await waitText('#toast','门洞被挡住了');await hint('关上内殿门')
+ console.log('PASS temple door and blocked toast')
+
+ await page.reload();await waitText('#enter','继续探索');await enter()
+ await waitText('#progress b','5 / 5')
+ await pose(-3.441,1.98,-3,-3.441,1.621,-1.58)
+ await hint('接入');await press();await waitText('#progress b','0 / 4')
+ assert.equal((await saved()).last,'city')
+ await floor(-4.9,-2.5,0)
+ for(let i=0;i<4;i++)await floor(-5.4-i*.94,-1.4,.2*(i+1))
+ await floor(-9.286,-3.5,.8);await floor(-6.34,-.4,0)
+ console.log('PASS resume, computer, city steps and platform')
+
+ const chest=await page.evaluateHandle(()=>world.city.children.find(o=>o.position.x===-8&&o.position.z===-2.5))
+ async function checkChest(open,visible){
+ await hint(open?'合上补给箱':'打开补给箱')
+ await page.waitForFunction(([g,angle])=>Math.abs(g.children.find(o=>o.position.y===1.43).rotation.x-angle)<.02,[chest,open?-1.65:0])
+ assert.equal(await chest.evaluate(g=>g.children.find(o=>o.position.y===1.79).visible),visible)
+ }
+ await pose(-6.34,2.05,-2.5,-8,2.18,-2.5)
+ await checkChest(false,false)
+ await press();await checkChest(true,true)
+ await press();await checkChest(false,false)
+ await press();await checkChest(true,true)
+ await pose(-6.34,2.05,-2.5,-8,2.24,-2.5)
+ await hint('收下');await collect(gifts[0][0])
+ await checkChest(true,false)
+ await press();await checkChest(false,false)
+ await press();await checkChest(true,false)
+ console.log('PASS chest and headphones before and after pickup')
+
+ await pose(4,1.65,0)
+ assert.equal((await saved()).gate,true)
+ for(const [i,x,z] of [[1,8,0],[2,-6,3.6],[3,7,-3.8]]){
+ await pose(x,1.65,z+1.5,x,1.44,z)
+ await hint('收下');await collect(gifts[i][0])
+ }
+ assert.deepEqual((await saved()).gifts,[0,1,2,3])
+ await pose(0,1.65,-6.8,0,1.3,-8)
+ await hint('最终空投')
+ console.log('PASS pressure plate, remaining gifts and final drop')
+
+ await page.click('#help')
+ for(const index of [1,0]){
+ await page.selectOption('#quality',{index})
+ assert.equal(await page.evaluate(()=>localStorage.getItem('birthday.quality')),String(index))
+ }
+ await page.click('#reset')
+ await Promise.all([page.waitForEvent('load'),page.click('#confirm')])
+ await waitText('#enter','点击进入')
+ assert.equal(await saved(),null)
+ assert.deepEqual(errors,[])
+ console.log('PASS quality, reset, no console errors or HTTP errors')
+}finally{
+ await browser?.close()
+ server?.kill()
+}

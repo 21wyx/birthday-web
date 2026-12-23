@@ -438,7 +438,10 @@ function cottage(){
  bake(door)
  block(0,0,2,.16,()=>door.rotation.y<1.35)
  target(0,1.55,.2,C.open,()=>{opened=true},()=>!opened)
- target(0,1.55,.2,C.closeDoor,()=>{if(Math.abs(camera.position.x)>1.3||Math.abs(camera.position.z)>.5)opened=false},()=>opened)
+ target(0,1.55,.2,C.closeDoor,()=>{
+ if(Math.abs(camera.position.x)<=1.3&&Math.abs(camera.position.z)<=.5)return C.blocked
+ opened=false
+ },()=>opened)
  ticks.push((t,k)=>door.rotation.y+=(Number(opened)*1.57-door.rotation.y)*k)
 }
 

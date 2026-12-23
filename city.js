@@ -243,7 +243,11 @@ export function ruins(card,saved,save){
  if(gifts.size===4)door.rotation.y=pi/2
  block(0,-6,3,.4,()=>door.rotation.y<1.42)
  block(-1.5,-7.5,.35,3,()=>door.rotation.y>1.42)
- target(0,1.85,-5.62,C.closeTemple,()=>{const q=camera.position;if(Math.abs(q.x)<1.75&&Math.abs(q.z+6)<.65)return;templeOpen=false},()=>gifts.size===4&&templeOpen)
+ target(0,1.85,-5.62,C.closeTemple,()=>{
+ const q=camera.position
+ if(Math.abs(q.x)<1.75&&Math.abs(q.z+6)<.65)return C.blocked
+ templeOpen=false
+ },()=>gifts.size===4&&templeOpen)
  target(0,1.85,-5.62,C.openTemple,()=>{templeOpen=true},()=>gifts.size===4&&!templeOpen)
  block(0,-8.6,1.5,1)
  const drop=group(0,0,-8.6)
@@ -308,10 +312,16 @@ export function ruins(card,saved,save){
  item.visible=false;item.position.y=1.79
  mesh(new T.TorusGeometry(.34,.045,6,24,pi),0,0,0,1,1,1,0x252543,item)
  for(const s of [-1,1])orb(s*.34,0,0,.19,.39,.26,0x334164,item)
- target(x,2.18,z,C.chest,()=>{opened=true;item.visible=true},()=>!opened)
+ function toggleChest(){
+ opened=!opened
+ item.visible=opened&&!gifts.has(i)
+ }
+ target(x,2.18,z,C.chest,toggleChest,()=>!opened)
+ target(x,2.18,z,C.closeChest,toggleChest,()=>opened)
  ticks.push((t,k)=>{
- if(opened&&lid.rotation.x> -1.64)sun.shadow.needsUpdate=true
- lid.rotation.x+=(-Number(opened)*1.65-lid.rotation.x)*k
+ const delta=-Number(opened)*1.65-lid.rotation.x
+ if(Math.abs(delta)>.01)sun.shadow.needsUpdate=true
+ lid.rotation.x+=delta*k
  })
  }else if(i===1){
  cyl(0,0,0,.19,1.14,0x323657,16,1,item).rotation.z=pi/2

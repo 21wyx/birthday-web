@@ -10,7 +10,7 @@ import {CONFIG as C} from './config.js'
 import {scene,camera,home,city,root,setRoot,targets,walls,ticks,photos,paint} from './world.js'
 import {house,houseQuality,opened} from './house.js'
 import {ruins,gifts,gate,cityQuality} from './city.js'
-const $=s=>document.querySelector(s),hint=$('#hint'),modal=$('dialog'),stick=$('#stick')
+const $=s=>document.querySelector(s),hint=$('#hint'),modal=$('dialog'),stick=$('#stick'),toast=$('#toast')
 
 const settings=$('#settings'),quality=$('#quality'),sensitivity=$('#sensitivity'),cover=$('#cover')
 const mobile=matchMedia('(pointer:coarse)').matches,motion=matchMedia('(prefers-reduced-motion:reduce)')
@@ -38,7 +38,7 @@ function resize(){
 }
 onresize=resize
 const memories=new Set(saved.memories),keys=new Set(),joy=new T.Vector2(),p=camera.position
-let current
+let current,toastTimer
 const objective=$('#objective'),counter=$('#progress')
 function showObjective(show){
  objective.hidden=!show
@@ -108,7 +108,13 @@ p.set(0,1.65,11);camera.rotation.set(.092,0,0,'YXZ')
 function use(){
  if(!current||modal.open||!active||settings.open)return
  if(current.label===C.open)showObjective(true)
- play('bell');current.run()
+ play('bell')
+ const message=current.run()
+ if(typeof message==='string'){
+ toast.textContent=message
+ clearTimeout(toastTimer)
+ toastTimer=setTimeout(()=>toast.textContent='',1600)
+ }
  current=null
 }
 function look(x,y){
@@ -167,6 +173,19 @@ const ring=paint(128,128,a=>{
 })
 const focusRing=new T.Sprite(new T.SpriteMaterial({map:ring,opacity:.64,blending:T.AdditiveBlending,depthTest:false,depthWrite:false}))
 focusRing.visible=false;focusRing.renderOrder=10;scene.add(focusRing)
+function occluded(pos){
+ const dx=pos.x-p.x,dz=pos.z-p.z,steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.15))
+ for(const w of walls){
+ if(w.root!==root||!w.enabled())continue
+ const halfX=w.w/2,halfZ=w.d/2
+ // 忽略承托目标的桌面、书柜和底座。
+ if(Math.hypot(Math.max(0,Math.abs(pos.x-w.x)-halfX),Math.max(0,Math.abs(pos.z-w.z)-halfZ))<.9)continue
+ for(let i=0;i<=steps;i++){
+ if(Math.abs(p.x+dx*i/steps-w.x)<=halfX+.02&&Math.abs(p.z+dz*i/steps-w.z)<=halfZ+.02)return true
+ }
+ }
+ return false
+}
 function aim(){
  camera.updateMatrixWorld();current=null
  let best=.29
@@ -178,7 +197,7 @@ function aim(){
  projected.copy(t.pos).project(camera)
  const score=(t.label===C.open||t.label===C.closeDoor)&&Math.abs(p.x)<1.05&&p.z<3
  ? .01 : Math.hypot(projected.x*camera.aspect,projected.y)
- if(projected.z<1&&projected.z>0&&score<best){best=score;current=t}
+ if(projected.z<1&&projected.z>0&&score<best&&!occluded(t.pos)){best=score;current=t}
  }
  focusRing.visible=!!current
  if(current){
@@ -195,6 +214,19 @@ function blocked(x,z){
  return walls.some(w=>w.root===root&&Math.abs(x-w.x)<w.w/2+.23&&Math.abs(z-w.z)<w.d/2+.23&&w.enabled())
 }
 
+function floorHeight(){
+ if(root===city&&Math.abs(p.z+2.5)<2){
+ // 第一级前沿在 x=-4.93，第四级与平台等高。
+ return .2*T.MathUtils.clamp(1+Math.floor((-p.x-4.93)/.94),0,4)
+ }
+ if(root===home){
+ if(p.z<=0&&Math.abs(p.x)<4.95)return .33
+ for(let i=2;i>=0;i--){
+ if(p.z<=1.093-i*.408+.425/2)return Math.abs(p.x)<(3-i*.17)/2 ? .121+i*.105 : 0
+ }
+ }
+ return 0
+}
 let last=performance.now(),stride=0,intro=0
 function frame(now){
  const dt=Math.min(.05,(now-last)/1000);last=now
@@ -204,13 +236,16 @@ function frame(now){
  desired.applyAxisAngle(camera.up,camera.rotation.y).multiplyScalar(3.35)
  velocity.lerp(desired,1-Math.exp(-dt*12))
  const x=p.x,z=p.z
- if(!blocked(x+velocity.x*dt,z))p.x+=velocity.x*dt
- if(!blocked(p.x,z+velocity.z*dt))p.z+=velocity.z*dt
+ const steps=Math.max(1,Math.ceil(velocity.length()*dt/.08))
+ const dx=velocity.x*dt/steps,dz=velocity.z*dt/steps
+ for(let i=0;i<steps;i++){
+ if(!blocked(p.x+dx,p.z))p.x+=dx
+ if(!blocked(p.x,p.z+dz))p.z+=dz
+ }
  const distance=Math.hypot(x-p.x,z-p.z)
  stride+=distance
  if(stride>1.42){stride-=1.42;play('step')}
- const floor=root===home?(Math.abs(p.x)<4.95?T.MathUtils.clamp((1.3-p.z)*.33,0,.33):0):
- root===city&&Math.abs(p.z+2.5)<2?T.MathUtils.clamp((-p.x-4.7)*.25,0,.8):0
+ const floor=floorHeight()
  const bob=reduced||distance<.001?0:.026*Math.sin(stride*4.425)
  p.y+=(1.65+floor+bob-p.y)*Math.min(1,dt*16)
  }
