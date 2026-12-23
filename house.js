@@ -79,7 +79,7 @@ function cushion(x,y,z,w,h,d,r,c,parent=home){
 function decal(map,x,y,z,w,h,u=0,v=0,b=1,d=1,parent=home,unlit=true){
  const g=plane.clone(),uv=g.attributes.uv
  for(let i=0;i<4;i++)uv.setXY(i,u+uv.getX(i)*b,1-v-d+uv.getY(i)*d)
- return mesh(g,x,y,z,w,h,1,{map,color:0xffffff,unlit},parent)
+ return mesh(g,x,y,z,w,h,1,{map,color:map===labels?0xdcdcdc:0xffffff,unlit},parent)
 }
 const labels=paint(512,512,()=>{}),labelsUsed=new Map()
 labels.anisotropy=8
@@ -765,6 +765,43 @@ function food(memory){
  target(x,1.236,z,C.view+s,()=>memory([0,0,2,3,4][i],s))
  })
 }
+function fridgeInterior(fridge){
+ // Recess the solid GLB body behind the shelves. The original doors close at z=.327.
+ const body=fridge.getObjectByName('body')
+ body.scale.z=.5;body.position.z=-.165
+ const liner=group(0,0,0,fridge),shell={color:0xc0cdca},rim={color:0xfaf3dd},glass={color:0x91c8cc}
+ for(const s of [-1,1])box(s*.28,.87,.156,.04,1.7,.34,shell,liner)
+ for(const [y,h] of [[.065,.09],[1.235,.04],[1.69,.06]])box(0,y,.156,.52,h,.34,shell,liner)
+ const stock=group(0,0,0,liner)
+ box(0,.885,.006,.52,1.55,.012,glass,stock)
+ for(const y of [.39,.665,.946]){
+ box(0,y,.158,.52,.015,.29,glass,stock)
+ box(0,y,.306,.52,.023,.014,rim,stock)
+ }
+ for(const y of [1.193,1.637])box(0,y,.274,.445,.018,.035,lit(new T.Color(3,2.4,1.6)),stock)
+ for(const [i,color] of [0x358989,0xdf7542,0xbc4539,0x539460].entries()){
+ const x=(i-1.5)*.119,c={color}
+ cyl(x,1.032,.221,.046,.156,c,16,1,stock)
+ cyl(x,1.126,.221,.046,.032,c,16,.48,stock)
+ cyl(x,1.154,.221,.024,.024,rim,16,1,stock)
+ cyl(x,1.034,.221,.047,.064,rim,16,1,stock)
+ cyl(x,1.035,.221,.048,.018,c,16,1,stock)
+ }
+ for(const [i,color] of [0xe6aa48,0x5697ad,0xd76557].entries()){
+ const x=(i-1)*.16,c={color}
+ cushion(x,1.335,.182,.145,.16,.202,.016,c,stock)
+ box(x,1.416,.182,.15,.018,.21,rim,stock)
+ cyl(x,.746,.217,.062,.146,rim,16,1,stock)
+ cyl(x,.743,.217,.063,.071,c,16,1,stock)
+ cyl(x,.827,.217,.067,.02,c,16,1,stock)
+ for(const z of [.125,.238])orb(x,.459,z,.13,.125,.13,c,stock)
+ }
+ cushion(0,.215,.164,.491,.207,.278,.019,glass,stock)
+ box(0,.279,.309,.207,.021,.022,rim,stock)
+ bake(stock)
+ bake(liner)
+ return stock
+}
 function kitchen(memory){
  block(3.044,-3.172,2.461,1.049)
  pendant(3.061,2.714,-3.148,.314)
@@ -813,6 +850,10 @@ function kitchen(memory){
  furniture('fridge',4.456,-.647,fridge=>{
  fridge.rotation.y=pi
  fridge.scale.setScalar(1.16)
+ const interior=fridgeInterior(fridge)
+ const bulb=new T.PointLight(0xffebcb,.13,1.12)
+ bulb.position.set(0,.88,.52);interior.add(bulb)
+ interior.visible=false
  // The +Z panels share one material and lack UVs. The plate's riveted seams cross at (.5,.5).
  for(const name of ['door','freezer']){
  const g=fridge.getObjectByName(name).geometry
@@ -835,12 +876,22 @@ function kitchen(memory){
  }
  const lower=hinge(['door','handle_bottom','mag_a','mag_b','mag_c','note','gap'])
  const upper=hinge(['freezer','handle_top'])
+ for(const [pivot,y,h] of [[lower,.672,1.07],[upper,1.454,.36]]){
+ const panel=group(.2875,y,-.024,pivot)
+ cushion(0,0,0,.492,h,.018,.008,{color:0xd8e1da},panel)
+ for(const dy of (pivot===lower?[-.42,-.065,.29]:[-.105])){
+ box(0,dy,-.021,.453,.014,.03,{color:0xe8eee5},panel)
+ box(0,dy+.035,-.035,.453,.077,.012,{color:0x98bdc0},panel)
+ }
+ bake(panel)
+ }
  ready=true
  ticks.push((t,k)=>{
  const angle=cold?-1.66:0
  lower.rotation.y+=(angle-lower.rotation.y)*Math.min(1,k*1.4)
  if(Math.abs(angle-lower.rotation.y)<.01)lower.rotation.y=angle
  upper.rotation.y=lower.rotation.y
+ interior.visible=lower.rotation.y!==0
  })
  })
 }

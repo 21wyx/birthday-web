@@ -9,6 +9,15 @@ export const CONFIG={
  fingers:'左侧摇杆移动\n右侧滑动转向\n对准物件轻触互动',
  help:'探索指南',quality:'画质',levels:['低','中','高'],confirm:'确认清空全部进度',cancel:'取消',
  instructions:'进屋后，左侧电脑通往古城。寻找四件礼物，点亮莲池，进入内殿。',joystick:'移动摇杆',
+ // 探索目标，{x} 会替换为存档中的收集数量
+ objectives:{
+ memories:'看看墙上的照片、票根和餐桌，把五座城市的回忆找出来（{x}/5）',
+ computer:'去角落的电脑前，按 E 接入莲华古城',
+ gifts:'找到四件礼物：A 高台、B 回廊、C 莲池边、食物补给点（{x}/4）',
+ temple:'内殿开启了，去看看最终空投'
+ },
+ // 视角灵敏度与分享操作
+ sensitivity:'视角灵敏度',share:'复制分享链接',copied:'链接已复制',manualCopy:'请手动复制链接',
  // 终章与长廊
  envelope:'拆开信封',skip:'点击显示全文',gallery:'回忆长廊',visit:'走进回忆长廊',back:'返回小屋',returnCity:'回到古城',
  // 引导、打字间隔（毫秒）与各档像素比上限

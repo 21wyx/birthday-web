@@ -2,35 +2,60 @@ import {gallery,chapters,density} from './chapters.js'
 import {initAudio,ambient,play,toggle} from './audio.js'
 import {letter,clearLetter} from './letter.js'
 import * as T from 'three'
+import {EffectComposer} from './vendor/jsm/postprocessing/EffectComposer.js'
+import {RenderPass} from './vendor/jsm/postprocessing/RenderPass.js'
+import {UnrealBloomPass} from './vendor/jsm/postprocessing/UnrealBloomPass.js'
+import {OutputPass} from './vendor/jsm/postprocessing/OutputPass.js'
 import {CONFIG as C} from './config.js'
-import {scene,camera,home,city,root,setRoot,targets,walls,ticks,photos} from './world.js'
+import {scene,camera,home,city,root,setRoot,targets,walls,ticks,photos,paint} from './world.js'
 import {house,houseQuality,opened} from './house.js'
 import {ruins,gifts,gate} from './city.js'
 const $=s=>document.querySelector(s),hint=$('#hint'),modal=$('dialog'),stick=$('#stick')
 
-const settings=$('#settings'),quality=$('select'),cover=$('#cover')
+const settings=$('#settings'),quality=$('#quality'),sensitivity=$('#sensitivity'),cover=$('#cover')
+const mobile=matchMedia('(pointer:coarse)').matches,motion=matchMedia('(prefers-reduced-motion:reduce)')
 const storageKey='birthday.v2'
 const saved=JSON.parse(localStorage.getItem(storageKey))??{memories:[],gifts:[],gate:false,visited:[],last:'home'}
 const rooms={home,city,gallery}
-let active=false,level=Number(localStorage.getItem('birthday.quality')??1)
+let active=false,level=Number(localStorage.getItem('birthday.quality')??(mobile||innerWidth<=700?0:2))
 const renderer=new T.WebGLRenderer({antialias:true}),canvas=renderer.domElement
 renderer.outputColorSpace=T.SRGBColorSpace
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24
 document.body.prepend(canvas);document.title=C.home
-const mobile=matchMedia('(pointer:coarse)').matches,motion=matchMedia('(prefers-reduced-motion:reduce)')
+const composer=new EffectComposer(renderer),bloom=new UnrealBloomPass(undefined,.48,.23,.8)
+composer.addPass(new RenderPass(scene,camera))
+composer.addPass(bloom)
+composer.addPass(new OutputPass())
+function render(){
+ if(level)composer.render()
+ else renderer.render(scene,camera)
+}
 function resize(){
  camera.aspect=innerWidth/innerHeight
  camera.fov=camera.aspect<1?78:61;camera.updateProjectionMatrix()
  renderer.setPixelRatio(Math.min(devicePixelRatio,C.ratio[level],mobile?1.25:1.6));renderer.setSize(innerWidth,innerHeight)
+ composer.setSize(canvas.width,canvas.height)
 }
-onresize=resize;resize()
+onresize=resize
 const memories=new Set(saved.memories),keys=new Set(),joy=new T.Vector2(),p=camera.position
 let current
+const objective=$('#objective'),counter=$('#progress')
+function showObjective(show){
+ objective.hidden=!show
+ counter.ariaExpanded=String(show)
+ if(show)$('#guide').hidden=true
+}
+counter.onclick=()=>showObjective(objective.hidden)
+objective.onclick=()=>showObjective(false)
 function progress(){
  const inside=root===city
  $('#progress span').textContent=inside?C.city:root===gallery?C.gallery:C.home
  $('#progress b').textContent=inside?gifts.size+' / 4':memories.size+' / 5'
- $('#progress').title=inside?C.lotus:C.memory
+ counter.title=inside?C.lotus:C.memory
+ counter.disabled=root===gallery
+ const goals=C.objectives
+ const goal=inside?(gifts.size===4?goals.temple:goals.gifts):(memories.size===5?goals.computer:goals.memories)
+ $('#objective span').textContent=goal.replace('{x}',inside?gifts.size:memories.size)
 }
 
 let drag
@@ -73,15 +98,22 @@ function travel(name){
  $('nav').hidden=root!==gallery
  p.set(0,1.65,root===home?10:root===city?8.7:6.5)
  camera.rotation.set(root===home?.092:-.09,0,0,'YXZ')
+ showObjective(root===city||root===home&&(opened||memories.size>0))
  progress();save()
 }
 const wallLights=house(memory,()=>travel('city'),memories)
 ruins(card,saved,save);chapters(memory)
 city.visible=gallery.visible=false
 p.set(0,1.65,11);camera.rotation.set(.092,0,0,'YXZ')
-function use(){if(current&&!modal.open&&active&&!settings.open){play('bell');current.run();current=null}}
+function use(){
+ if(!current||modal.open||!active||settings.open)return
+ if(current.label===C.open)showObjective(true)
+ play('bell');current.run()
+ current=null
+}
 function look(x,y){
- camera.rotation.y-=x;camera.rotation.x=T.MathUtils.clamp(camera.rotation.x-y,-1.41,1.41)
+ const speed=[.6,1,1.6][sensitivity.selectedIndex]
+ camera.rotation.y-=x*speed;camera.rotation.x=T.MathUtils.clamp(camera.rotation.x-y*speed,-1.41,1.41)
 }
 function lock(){
  if(!mobile&&!document.pointerLockElement)canvas.requestPointerLock()?.catch(()=>{})
@@ -128,10 +160,17 @@ stick.onlostpointercapture=()=>{joy.set(0,0);$('#stick i').style.transform='none
 
 $('#sound').ariaLabel=C.sound;$('#sound').onclick=toggle
 const projected=new T.Vector3()
+const ring=paint(128,128,a=>{
+ const g=a.createRadialGradient(64,64,0,64,64,64)
+ for(const [r,c] of [[0,'#ffbc4300'],[.38,'#ffbc4322'],[.49,'#fff5ba'],[.53,'#ffca6599'],[1,'#ffac3300']])g.addColorStop(r,c)
+ a.fillStyle=g;a.fillRect(0,0,128,128)
+})
+const focusRing=new T.Sprite(new T.SpriteMaterial({map:ring,opacity:.64,blending:T.AdditiveBlending,depthTest:false,depthWrite:false}))
+focusRing.visible=false;focusRing.renderOrder=10;scene.add(focusRing)
 function aim(){
  camera.updateMatrixWorld();current=null
  let best=.29
- for(const t of targets){
+ if(!modal.open&&!settings.open)for(const t of targets){
  if(t.root!==root||!t.enabled()||p.distanceTo(t.pos)>3.25)continue
  if(root===home&&p.z>0&&t.pos.z<0)continue
  if(root===city&&t.pos.x>6&&p.x<5.85)continue
@@ -140,6 +179,11 @@ function aim(){
  const score=t.label===C.open&&Math.abs(p.x)<1.05&&p.z<3
  ? .01 : Math.hypot(projected.x*camera.aspect,projected.y)
  if(projected.z<1&&projected.z>0&&score<best){best=score;current=t}
+ }
+ focusRing.visible=!!current
+ if(current){
+ focusRing.position.copy(current.pos)
+ focusRing.scale.setScalar(Math.min(.32,p.distanceTo(current.pos)*.14))
  }
  const msg=current?(mobile?C.tap:C.use)+current.label:root===home&&!opened?C.walk:''
  if(hint.textContent!==msg)hint.textContent=msg
@@ -173,7 +217,7 @@ function frame(now){
  for(const tick of ticks)tick(reduced?0:now*.001,reduced?1:Math.min(1,dt*9),p)
  aim()
  const offset=reduced?0:Math.max(0,1-(now-intro)/390)**2
- p.z+=offset;renderer.render(scene,camera);p.z-=offset
+ p.z+=offset;render();p.z-=offset
 }
 for(const id of ['portrait','reset','cancel','confirm','back','returnCity','visit','envelope','skip'])$('#'+id).textContent=C[id]
 const guide=$('#guide')
@@ -182,7 +226,25 @@ guide.onclick=()=>guide.hidden=true
 $('#settings p+p').textContent=C.instructions
 $('#heading').textContent=$('#help').ariaLabel=C.help
 $('#dismiss').ariaLabel=C.close;stick.ariaLabel=C.joystick
-$('#help').onclick=()=>{pause();confirmReset(false);settings.showModal()}
+const shareUrl=$('#shareUrl'),copyStatus=$('#copyStatus')
+$('#help').onclick=()=>{
+ pause();confirmReset(false);shareUrl.hidden=true;copyStatus.textContent=''
+ settings.showModal();settings.scrollTop=0
+}
+$('#share').textContent=C.share
+shareUrl.ariaLabel=C.manualCopy
+$('#share').onclick=async()=>{
+ const url=new URL(location.href)
+ if(!url.search)url.search=new URLSearchParams({to:C.to,from:C.from})
+ try{
+ await navigator.clipboard.writeText(url.href)
+ shareUrl.hidden=true;copyStatus.textContent=C.copied
+ }catch{
+ copyStatus.textContent=C.manualCopy;shareUrl.hidden=false
+ shareUrl.value=url.href;shareUrl.focus();shareUrl.select()
+ }
+ copyStatus.scrollIntoView({block:'nearest'})
+}
 $('#dismiss').onclick=()=>settings.close()
 function confirmReset(show){
  $('#confirmBox').hidden=!show;$('#reset').hidden=show
@@ -191,20 +253,28 @@ $('#reset').onclick=()=>confirmReset(true)
 $('#cancel').onclick=()=>confirmReset(false)
 $('#restart').textContent=C.reset
 $('#restart').onclick=$('#confirm').onclick=()=>{localStorage.removeItem(storageKey);location.reload()}
-$('label span').textContent=C.quality
-C.levels.forEach(name=>quality.add(new Option(name)))
+for(const select of [quality,sensitivity]){
+ select.labels[0].querySelector('span').textContent=C[select.id]
+ C.levels.forEach(name=>select.add(new Option(name)))
+}
+sensitivity.selectedIndex=Number(localStorage.getItem('birthday.sensitivity')??1)
+sensitivity.onchange=()=>localStorage.setItem('birthday.sensitivity',sensitivity.selectedIndex)
 quality.selectedIndex=level
 quality.onchange=()=>{
  level=quality.selectedIndex;localStorage.setItem('birthday.quality',level)
+ applyQuality()
+}
+function applyQuality(){
+ bloom.strength=level===2?.48:.35
  renderer.shadowMap.enabled=level>0;houseQuality(level);density(level);resize()
 }
-quality.onchange()
+applyQuality()
 $('#visit').onclick=()=>{modal.close();travel('gallery')}
 $('#back').onclick=()=>travel('home')
 $('#returnCity').onclick=()=>travel('city')
 const fresh=!saved.visited.length
 $('#restart').hidden=fresh
-renderer.render(scene,camera)
+render()
 $('#enter').textContent=fresh?C.enter:C.resume
 $('#enter').disabled=false
 $('#enter').onclick=()=>{

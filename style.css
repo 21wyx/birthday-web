@@ -4,7 +4,7 @@ button{display:flex;justify-content:center;align-items:center;min-height:44px;bo
 svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 #progress{top:4%;left:3%;padding:0 17px;letter-spacing:1px}#progress svg,b{color:#ffda93}b{font:600 15px system-ui}
 #sound{right:3%;top:4%}#hint,#dot{left:50%;translate:-50% -50%;white-space:nowrap}
-#hint{top:85%;padding:3px 21px}#hint:empty{opacity:0;pointer-events:none}
+#hint{top:85%;padding:3px 21px;border-color:#ffda9380;background:#10182ce8;box-shadow:0 4px 14px #07132c40;font-weight:600;letter-spacing:.04em}#hint:empty{opacity:0;pointer-events:none}
 #dot{position:fixed;top:50%;background:white;border-radius:50%;width:5px;height:5px;box-shadow:0 0 4px #362016;pointer-events:none}
 #dot.active{outline:1px solid #fff;outline-offset:5px}
 #stick{display:none;bottom:8%;left:7%;width:108px;height:108px;border-radius:50%;background:#ffffff24}#stick i{background:#fffd;border-radius:50%;width:44px;height:44px}
@@ -33,6 +33,9 @@ h1{font:700 clamp(32px,5vw,62px) 'STSong',serif;letter-spacing:.13em;margin:10px
 #help{right:var(--right);font-size:20px}
 #sound{right:calc(var(--right) + 52px)}
 #progress{left:var(--left);padding:0 12px;gap:7px}
+#progress:disabled{cursor:default;transform:none}
+#objective{position:fixed;top:calc(var(--top) + 54px);right:var(--right);max-width:calc(100vw - var(--left) - var(--right));padding:8px 12px 8px 16px;gap:12px;background:#10182cde;border:1px solid #ffda933d;color:#fff8e9;text-align:left;border-radius:15px;font-size:14px;line-height:1.65;text-wrap:balance;transform-origin:right}
+#objective svg{width:16px;flex:none;color:#ffda93}
 #guide{top:calc(var(--top) + 54px);left:50%;translate:-50%;white-space:pre-line;line-height:1.85;padding:14px 22px;border-radius:16px;font-size:13px;width:max-content;max-width:90vw}
 #dot{transition:transform .15s}
 #dot.active{background:#ffdc69;transform:scale(1.6);box-shadow:0 0 12px 4px #ffa72f}
@@ -42,7 +45,17 @@ nav button{padding:0 12px;font-size:14px}
 dialog{overflow-wrap:anywhere;touch-action:pan-y;max-height:75dvh}
 dialog p{white-space:pre-line}
 #dismiss{position:absolute;right:6px;top:6px;font-size:23px}
-select{font:inherit;font-size:16px;padding:10px;border-radius:9px}
+#settings{overflow-y:auto;overscroll-behavior:contain}
+#settings label{display:flex;align-items:center;justify-content:space-between;margin:8px}
+select,#shareUrl{font:inherit;font-size:16px;padding:10px;border-radius:9px;min-height:44px;border:1px solid #bcac92;color:#192847;background:white;box-sizing:border-box}
+select{min-width:100px}
+#share{margin:16px auto 0;padding:0 24px}
+#copyStatus:not(:empty){display:block;margin-top:8px;font-size:14px}
+#shareUrl{width:100%;margin-top:6px;user-select:text}
+@media(pointer:coarse) and (orientation:portrait){
+ #settings{box-sizing:border-box;width:min(92vw,386px);max-height:calc(100dvh - 176px);margin-top:var(--top)}
+ #hint{max-width:calc(100vw - 155px);white-space:normal}
+}
 #envelope{width:220px;height:135px;margin:22px auto 6px;border-radius:5px;background:linear-gradient(145deg,transparent 49%,#e7aa64 50%) left top/50% 60% no-repeat,linear-gradient(215deg,transparent 49%,#e7aa64 50%) right top/50% 60% no-repeat,#f7cc89;color:#572c24;padding-top:76px;box-shadow:0 9px 24px #95502333}
 .paper{animation:unfold .36s;transform-origin:bottom}
 .paper p{text-align:left;line-height:2;background:repeating-linear-gradient(transparent 0 29px,#c9b79b66 29px 30px);min-height:120px}
@@ -52,8 +65,8 @@ strong{display:block;text-align:right}
 @media(max-height:500px){#cover>div{margin-bottom:4vh}h1{margin:4px 0}#enter{margin-top:8px}}
 @media(prefers-reduced-motion:no-preference){
 main>*:not([hidden]),dialog button{animation:appear .26s}
-#guide{transition:opacity .25s,display .25s allow-discrete}
-#guide[hidden]{opacity:0}
+#guide,#objective{transition:transform .17s,opacity .18s,display .18s allow-discrete}
+#guide[hidden],#objective[hidden]{opacity:0}
 dialog{transition:opacity .22s,display .22s allow-discrete,overlay .22s allow-discrete}
 dialog:not([open]){opacity:0}
 }
