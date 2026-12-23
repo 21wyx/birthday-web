@@ -273,9 +273,9 @@ export function ruins(card,saved,save,cityEnv){
  target(0,1.85,-5.62,C.closeTemple,()=>{
  const q=camera.position
  if(Math.abs(q.x)<1.75&&Math.abs(q.z+6)<.65)return C.blocked
- templeOpen=false
+ templeOpen=false;play('door',templeOpen)
  },()=>gifts.size===4&&templeOpen)
- target(0,1.85,-5.62,C.openTemple,()=>{templeOpen=true},()=>gifts.size===4&&!templeOpen)
+ target(0,1.85,-5.62,C.openTemple,()=>{templeOpen=true;play('door',templeOpen)},()=>gifts.size===4&&!templeOpen)
  block(0,-8.6,1.5,1)
  const drop=group(0,0,-8.6)
  const shrine=model('shrine',0,0,0,drop)
@@ -364,7 +364,8 @@ export function ruins(card,saved,save,cityEnv){
  if(gifts.has(i))item.visible=false
  lamp(0,.32,0,1,0,item)
  target(x,y+1.44,z,C.take,()=>{
- gifts.add(i);lights[i].visible=true;item.visible=false
+ gifts.add(i);play('pickup')
+ lights[i].visible=true;play('light');item.visible=false
  if(gifts.size===4)play('stone')
  drop.visible=gifts.size===4;card(...C.gifts[i])
  },()=>!gifts.has(i)&&(i!==0||opened)&&((i!==1&&i!==3)||gate))

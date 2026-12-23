@@ -18,7 +18,7 @@
 
 ## 设置与存档
 
-进入后右上角扬声器控制合成环境音和音效。「?」查看操作、选低中高画质或二次确认清空进度。低档关闭阴影并减少粒子，手机像素比最高 1.25。系统启用减少动态效果时关闭镜头起伏、打字、烟花等效果。
+点击进入后，右上角扬声器控制背景音乐、环境音和音效。声音全部由 Web Audio 实时合成，切换场景时环境音会交叉淡化。切到后台自动暂停，返回时保留手动静音状态。「?」中可调整总音量（默认 100%，保存在 `birthday.volume`）、查看操作、选低中高画质或二次确认清空进度。低档关闭阴影并减少粒子，手机像素比最高 1.25。系统启用减少动态效果时关闭镜头起伏、打字、烟花等效果。
 
 小屋和星空长廊使用夜色环境反射，古城使用夕阳反射，中高画质开启 GTAO 接触阴影和飘落花瓣，系统启用减少动态效果时关闭花瓣。
 
@@ -28,7 +28,7 @@
 
 - to 和 from 是信件称呼与签名。可用 /?to=小雨&from=阿南 临时覆盖，正文仍由 letter 决定。改好正式信后设 letterSample 为 false。
 - cities 中 line 是示例句，ticket 是票根描述，photo 留空显示标有「示例占位」的插画。可换成 './photos/changsha.jpg' 等本地路径，建议横向 3:2。礼物名称与文案改 gifts。
-- edition、sign、loading、enter、resume、reset、portrait、fallback 控制封面。guide、fingers、instructions 为桌面、手机和路线提示。help、quality、levels、confirm、cancel、joystick 为设置与控件文案。envelope、skip、gallery、visit、back、returnCity 控制结局和长廊。
+- edition、sign、loading、enter、resume、reset、portrait、fallback 控制封面。guide、fingers、instructions 为桌面、手机和路线提示。help、quality、levels、sensitivity、volume、confirm、cancel、joystick 为设置与控件文案。envelope、skip、gallery、visit、back、returnCity 控制结局和长廊。
 - guideMs 和 typeMs 分别为引导停留和逐字间隔毫秒数。ratio 按低、中、高设置像素比上限。
 
 仅使用本地 Three.js 0.180.0，保留 vendor/three.module.js 与 vendor/three.core.js。无需安装依赖。需要 WebGL 2，加载失败时显示文字提示。
@@ -36,6 +36,8 @@
 ## 测试怎么跑
 
 在项目根目录运行 `node tests/smoke.mjs`。脚本会复用 `http://127.0.0.1:18763/` 上的小屋服务。若服务未启动，脚本会启动 `server.cjs`，并在结束时关闭自己启动的服务。
+
+同一命令也会在无头 Chrome 中用 `OfflineAudioContext` 分别渲染 3 秒音乐、各场景环境音、各音效和混音，检查峰值不超过 0.99、均方根（RMS）大于 0，并单独检查静音。页面测试还会检查点击进入后音频启动、音量保存与恢复、模拟页面隐藏与手动静音，以及浏览器没有 `AudioContext` 时能否继续进入。
 
 测试使用本机 Chrome 和已有的 `playwright-core`。优先从项目解析该模块，找不到时使用 `D:/dsh1/artemis-christmas-spaceship/node_modules/playwright-core`。Chrome 默认路径为 `C:/Program Files/Google/Chrome/Application/chrome.exe`，可用环境变量 `CHROME_PATH` 覆盖。
 

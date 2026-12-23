@@ -1,5 +1,5 @@
 import {gallery,chapters,density} from './chapters.js'
-import {initAudio,ambient,play,toggle} from './audio.js'
+import {initAudio,ambient,play,toggle,setScene,setVolume} from './audio.js'
 import {letter,clearLetter} from './letter.js'
 import * as T from 'three'
 import {EffectComposer} from './vendor/jsm/postprocessing/EffectComposer.js'
@@ -13,7 +13,7 @@ import {house,houseQuality,opened} from './house.js'
 import {ruins,gifts,gate,cityQuality,loadCityModels} from './city.js'
 const $=s=>document.querySelector(s),hint=$('#hint'),modal=$('dialog'),stick=$('#stick'),toast=$('#toast')
 
-const settings=$('#settings'),quality=$('#quality'),sensitivity=$('#sensitivity'),cover=$('#cover')
+const settings=$('#settings'),quality=$('#quality'),sensitivity=$('#sensitivity'),volume=$('#volume'),cover=$('#cover')
 const mobile=matchMedia('(pointer:coarse)').matches,motion=matchMedia('(prefers-reduced-motion:reduce)')
 const storageKey='birthday.v2'
 const saved=JSON.parse(localStorage.getItem(storageKey))??{memories:[],gifts:[],gate:false,visited:[],last:'home'}
@@ -109,6 +109,7 @@ function pause(){
  $('#guide').hidden=true
 }
 function card(title,body,i){
+ play('card')
  pause();progress();save();clearLetter()
  $('#title').textContent=title;$('#card p').textContent=body
  $('img').hidden=i===undefined
@@ -133,6 +134,7 @@ function travel(name){
  pause();current=null
  if(name==='city')loadCityModels()
  setRoot(rooms[name])
+ setScene(name)
  scene.environment=root===city?cityEnv:homeEnv
  for(const room of Object.values(rooms))room.visible=room===root
  saved.last=name
@@ -150,7 +152,7 @@ p.set(0,1.65,11);camera.rotation.set(.092,0,0,'YXZ')
 function use(){
  if(!current||modal.open||!active||settings.open)return
  if(current.label===C.open)showObjective(true)
- play('bell')
+ if([C.link,C.fridge,C.chest,C.closeChest].includes(current.label))play('bell')
  const message=current.run()
  if(typeof message==='string'){
  toast.textContent=message
@@ -305,6 +307,7 @@ $('#heading').textContent=$('#help').ariaLabel=C.help
 $('#dismiss').ariaLabel=C.close;stick.ariaLabel=C.joystick
 const shareUrl=$('#shareUrl'),copyStatus=$('#copyStatus')
 $('#help').onclick=()=>{
+ play('ui')
  pause();confirmReset(false);shareUrl.hidden=true;copyStatus.textContent=''
  settings.showModal();settings.scrollTop=0
 }
@@ -322,7 +325,7 @@ $('#share').onclick=async()=>{
  }
  copyStatus.scrollIntoView({block:'nearest'})
 }
-$('#dismiss').onclick=()=>settings.close()
+$('#dismiss').onclick=()=>{play('ui');settings.close()}
 function confirmReset(show){
  $('#confirmBox').hidden=!show;$('#reset').hidden=show
 }
@@ -330,9 +333,15 @@ $('#reset').onclick=()=>confirmReset(true)
 $('#cancel').onclick=()=>confirmReset(false)
 $('#restart').textContent=C.reset
 $('#restart').onclick=$('#confirm').onclick=()=>{localStorage.removeItem(storageKey);location.reload()}
+for(const control of [quality,sensitivity,volume])control.labels[0].querySelector('span').textContent=C[control.id]
 for(const select of [quality,sensitivity]){
- select.labels[0].querySelector('span').textContent=C[select.id]
  C.levels.forEach(name=>select.add(new Option(name)))
+}
+const savedVolume=localStorage.getItem('birthday.volume')
+if(savedVolume!==null)volume.value=savedVolume
+volume.oninput=()=>{
+ setVolume(volume.valueAsNumber)
+ localStorage.setItem('birthday.volume',volume.value)
 }
 sensitivity.selectedIndex=Number(localStorage.getItem('birthday.sensitivity')??1)
 sensitivity.onchange=()=>localStorage.setItem('birthday.sensitivity',sensitivity.selectedIndex)
@@ -378,7 +387,7 @@ manager.onProgress=(url,loaded,total)=>{
  else if(loaded<total)manager.onLoad()
 }
 enter.onclick=()=>{
- initAudio();ambient();active=true
+ initAudio(volume.valueAsNumber);ambient();active=true
  travel(saved.last);intro=performance.now()
  cover.inert=true;document.body.classList.remove('waiting')
  if(fresh){

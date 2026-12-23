@@ -16,7 +16,8 @@ export const CONFIG={
  gifts:'找到四件礼物：A 高台、B 回廊、C 莲池边、食物补给点（{x}/4）',
  temple:'内殿开启了，去看看最终空投'
  },
- // 视角灵敏度与分享操作
+ // 视角灵敏度、总音量与分享操作
+ volume:'音量',
  sensitivity:'视角灵敏度',share:'复制分享链接',copied:'链接已复制',manualCopy:'请手动复制链接',
  // 终章与长廊
  envelope:'拆开信封',skip:'点击显示全文',gallery:'回忆长廊',visit:'走进回忆长廊',back:'返回小屋',returnCity:'回到古城',

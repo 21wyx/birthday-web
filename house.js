@@ -2,6 +2,7 @@ import * as T from 'three'
 import {GLTFLoader} from './vendor/jsm/loaders/GLTFLoader.js'
 import {RoundedBoxGeometry} from './vendor/jsm/geometries/RoundedBoxGeometry.js'
 import {CONFIG as C} from './config.js'
+import {play} from './audio.js'
 import {home,camera,box,orb,cyl,mesh,group,block,target,ticks,pi,paint,finish,applyPBR,bake,photos,manager,mountains} from './world.js'
 
 export let opened=false
@@ -445,10 +446,10 @@ function cottage(){
  }
  bake(door)
  block(0,0,2,.16,()=>door.rotation.y<1.35)
- target(0,1.55,.2,C.open,()=>{opened=true},()=>!opened)
+ target(0,1.55,.2,C.open,()=>{opened=true;play('door',opened)},()=>!opened)
  target(0,1.55,.2,C.closeDoor,()=>{
  if(Math.abs(camera.position.x)<=1.3&&Math.abs(camera.position.z)<=.5)return C.blocked
- opened=false
+ opened=false;play('door',opened)
  },()=>opened)
  ticks.push((t,k)=>door.rotation.y+=(Number(opened)*1.57-door.rotation.y)*k)
 }

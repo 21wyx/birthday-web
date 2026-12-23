@@ -56,6 +56,7 @@ dialog p{white-space:pre-line}
 #settings label{display:flex;align-items:center;justify-content:space-between;margin:8px}
 select,#shareUrl{font:inherit;font-size:16px;padding:10px;border-radius:9px;min-height:44px;border:1px solid #bcac92;color:#192847;background:white;box-sizing:border-box}
 select{min-width:100px}
+#volume{margin:0;height:44px;accent-color:#192847;cursor:pointer}
 #share{margin:16px auto 0;padding:0 24px}
 #copyStatus:not(:empty){display:block;margin-top:8px;font-size:14px}
 #shareUrl{width:100%;margin-top:6px;user-select:text}

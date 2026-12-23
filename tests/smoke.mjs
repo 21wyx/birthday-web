@@ -41,7 +41,12 @@ try{
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  page.on('pageerror',e=>errors.push(e.message))
  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
- await page.addInitScript(()=>localStorage.setItem('birthday.quality','0'))
+ await page.addInitScript(()=>{
+ localStorage.setItem('birthday.quality','0')
+ window.AudioContext=class extends AudioContext{
+ constructor(){super();window.audioContext=this}
+ }
+ })
  const press=()=>page.keyboard.press('e')
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('birthday.v2')))
  const waitText=(selector,text)=>page.waitForFunction(([s,t])=>document.querySelector(s).textContent===t,[selector,text])
@@ -86,7 +91,73 @@ try{
  assert.deepEqual(finished.slice().sort(),houseAssets.sort())
  assert.deepEqual(cityAssets(requests),[])
  console.log('PASS cover progress and eager house assets')
+ assert.equal(await page.evaluate(()=>window.audioContext),undefined)
+ const levels=await page.evaluate(async()=>{
+ const {createMix}=await import('/audio.js')
+ const results={}
+ async function render(name,setup){
+ const ctx=new OfflineAudioContext(1,48000*3,48000)
+ setup(createMix(ctx))
+ const data=(await ctx.startRendering()).getChannelData(0)
+ let peak=0,sum=0
+ for(const sample of data){
+ peak=Math.max(peak,Math.abs(sample))
+ sum+=sample*sample
+ }
+ results[name]={peak,rms:Math.sqrt(sum/data.length)}
+ return data
+ }
+ const scenes=['home','city','gallery']
+ const effects=['bell','step','stone','door','card','pickup','light','ui']
+ await render('music',m=>m.schedule(0,0))
+ for(const scene of scenes)await render(scene,m=>m.setScene(scene))
+ for(const scene of scenes)if(results[scene].rms>=results.music.rms)throw Error(scene+' ambience too loud')
+ const fade=await render('fade',m=>{
+ m.setScene('home',1)
+ m.setScene('city',1.4)
+ })
+ if(fade.subarray(0,48000).some(x=>x!==0))throw Error('Scene fade started early')
+ for(const kind of effects)await render(kind,m=>m.play(kind))
+ await render('openDoor',m=>m.play('door',true))
+ await render('mix',m=>{
+ m.schedule(0,0)
+ scenes.forEach((scene,i)=>m.setScene(scene,i*.9))
+ for(const kind of effects)m.play(kind)
+ m.play('door',true)
+ })
+ await render('muted',m=>{m.setVolume(0);m.play('light')})
+ return results
+ })
+ for(const [name,{peak,rms}] of Object.entries(levels)){
+ assert.ok(peak<=.99,name+' peak='+peak)
+ assert.ok(name==='muted'?rms<1e-7:rms>0,name+' RMS='+rms)
+ }
+ console.log('PASS offline audio',levels)
  await enter()
+ async function sound(running){
+ await page.waitForFunction(on=>audioContext.state===(on?'running':'suspended')&&
+ document.querySelector('#sound').ariaPressed===String(on),running)
+ }
+ async function hidden(value){
+ await page.evaluate(hidden=>{
+ if(hidden)Object.defineProperty(document,'hidden',{value:true,configurable:true})
+ else delete document.hidden
+ document.dispatchEvent(new Event('visibilitychange'))
+ },value)
+ }
+ await sound(true)
+ await hidden(true);await sound(false)
+ await hidden(false);await sound(true)
+ await page.click('#sound');await sound(false)
+ await hidden(true);await hidden(false);await sound(false)
+ await page.click('#sound');await sound(true)
+ await page.click('#help')
+ await page.getByRole('slider',{name:'音量'}).press('Home')
+ assert.equal(await page.evaluate(()=>localStorage.getItem('birthday.volume')),'0')
+ await page.press('#volume','ArrowRight')
+ assert.equal(await page.evaluate(()=>localStorage.getItem('birthday.volume')),'1')
+ await page.click('#dismiss')
+ console.log('PASS entry audio, visibility, manual mute and volume')
  assert.deepEqual(errors,[])
  console.log('PASS startup, Chrome '+browser.version())
  await page.keyboard.down('w')
@@ -149,6 +220,8 @@ try{
  console.log('PASS temple door and blocked toast')
 
  await page.reload();await waitText('#enter','继续探索');await enter()
+ assert.equal(await page.inputValue('#volume'),'1')
+ await sound(true)
  await waitText('#progress b','5 / 5')
  const night=await page.evaluate(()=>world.scene.environment.uuid)
  await pose(-3.441,1.98,-3,-3.441,1.621,-1.58)
@@ -221,8 +294,12 @@ try{
  await Promise.all([page.waitForEvent('load'),page.click('#confirm')])
  await waitText('#enter','点击进入')
  assert.equal(await saved(),null)
+ await page.evaluate(()=>{window.AudioContext=undefined})
+ await enter()
+ await page.click('#sound')
+ assert.equal(await page.evaluate(()=>window.audioContext),undefined)
  assert.deepEqual(errors,[])
- console.log('PASS quality, reset, no console errors or HTTP errors')
+ console.log('PASS quality, reset, silent fallback, no console errors or HTTP errors')
 }finally{
  await browser?.close()
  server?.kill()
