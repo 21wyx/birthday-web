@@ -4,7 +4,7 @@ import {letter,clearLetter} from './letter.js'
 import * as T from 'three'
 import {CONFIG as C} from './config.js'
 import {scene,camera,home,city,root,setRoot,targets,walls,ticks,photos} from './world.js'
-import {house,opened} from './house.js'
+import {house,houseQuality,opened} from './house.js'
 import {ruins,gifts,gate} from './city.js'
 const $=s=>document.querySelector(s),hint=$('#hint'),modal=$('dialog'),stick=$('#stick')
 
@@ -14,6 +14,7 @@ const saved=JSON.parse(localStorage.getItem(storageKey))??{memories:[],gifts:[],
 const rooms={home,city,gallery}
 let active=false,level=Number(localStorage.getItem('birthday.quality')??1)
 const renderer=new T.WebGLRenderer({antialias:true}),canvas=renderer.domElement
+renderer.outputColorSpace=T.SRGBColorSpace
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24
 document.body.prepend(canvas);document.title=C.home
 const mobile=matchMedia('(pointer:coarse)').matches,motion=matchMedia('(prefers-reduced-motion:reduce)')
@@ -195,7 +196,7 @@ C.levels.forEach(name=>quality.add(new Option(name)))
 quality.selectedIndex=level
 quality.onchange=()=>{
  level=quality.selectedIndex;localStorage.setItem('birthday.quality',level)
- renderer.shadowMap.enabled=level>0;density(level);resize()
+ renderer.shadowMap.enabled=level>0;houseQuality(level);density(level);resize()
 }
 quality.onchange()
 $('#visit').onclick=()=>{modal.close();travel('gallery')}

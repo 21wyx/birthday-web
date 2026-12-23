@@ -1,6 +1,7 @@
-_codex_v2.ps1
+﻿_codex_*.ps1
 codex-*.log
 codex-*.txt
-codex-v2.done
+codex-v*.done
 brief.md
-improve.md
+improve*.md
+shots/
