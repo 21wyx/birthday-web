@@ -4,6 +4,7 @@ import {letter,clearLetter} from './letter.js'
 import * as T from 'three'
 import {EffectComposer} from './vendor/jsm/postprocessing/EffectComposer.js'
 import {RenderPass} from './vendor/jsm/postprocessing/RenderPass.js'
+import {GTAOPass} from './vendor/jsm/postprocessing/GTAOPass.js'
 import {UnrealBloomPass} from './vendor/jsm/postprocessing/UnrealBloomPass.js'
 import {OutputPass} from './vendor/jsm/postprocessing/OutputPass.js'
 import {CONFIG as C} from './config.js'
@@ -22,8 +23,47 @@ const renderer=new T.WebGLRenderer({antialias:true}),canvas=renderer.domElement
 renderer.outputColorSpace=T.SRGBColorSpace
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24
 document.body.prepend(canvas);document.title=C.home
+const pmrem=new T.PMREMGenerator(renderer)
+function environment(night){
+ const sky=paint(512,256,(a,w,h)=>{
+ const g=a.createLinearGradient(0,0,0,h)
+ const colors=night?['#101931','#385188','#72544c','#170f1c']:['#527593','#eda867','#b95934','#38202c']
+ colors.forEach((c,i)=>g.addColorStop([0,.46,.55,1][i],c))
+ a.fillStyle=g;a.fillRect(0,0,w,h)
+ const lights=night?[[175,87,19,'#e5f4ff'],[62,114,29,'#ffbd72'],[358,95,35,'#ffd599'],[450,121,21,'#ffae54']]
+ :[[205,85,48,'#fff6c2'],[403,116,36,'#ffda8d'],[64,125,28,'#ffae68']]
+ for(const [x,y,r,c] of lights){
+ const spot=a.createRadialGradient(x,y,r*.22,x,y,r)
+ spot.addColorStop(0,c);spot.addColorStop(1,c+'00')
+ a.fillStyle=spot;a.fillRect(x-r,y-r,2*r,2*r)
+ }
+ })
+ sky.mapping=T.EquirectangularReflectionMapping
+ const env=pmrem.fromEquirectangular(sky).texture
+ sky.dispose()
+ return env
+}
+const homeEnv=environment(true),cityEnv=environment(false)
+pmrem.dispose()
+scene.environment=homeEnv
+scene.environmentIntensity=.52
+// Keep transparent window panes, light sprites and painted contact shadows out of the depth pass.
+class RoomAO extends GTAOPass{
+ _overrideVisibility(){
+ this.scene.traverseVisible(o=>{
+ if(o.isPoints||o.isLine||o.isSprite||o.material?.transparent){
+ this._visibilityCache.push(o);o.visible=false
+ }
+ })
+ }
+}
 const composer=new EffectComposer(renderer),bloom=new UnrealBloomPass(undefined,.48,.23,.8)
+const ao=new RoomAO(scene,camera)
+ao.updateGtaoMaterial({radius:.42,thickness:.35,samples:12})
+ao.updatePdMaterial({radius:5,samples:12})
+ao.blendIntensity=.65
 composer.addPass(new RenderPass(scene,camera))
+composer.addPass(ao)
 composer.addPass(bloom)
 composer.addPass(new OutputPass())
 function render(){
@@ -93,6 +133,7 @@ function travel(name){
  pause();current=null
  if(name==='city')loadCityModels()
  setRoot(rooms[name])
+ scene.environment=root===city?cityEnv:homeEnv
  for(const room of Object.values(rooms))room.visible=room===root
  saved.last=name
  if(!saved.visited.includes(name))saved.visited.push(name)
@@ -103,7 +144,7 @@ function travel(name){
  progress();save()
 }
 const wallLights=house(memory,()=>travel('city'),memories)
-ruins(card,saved,save);chapters(memory)
+ruins(card,saved,save,cityEnv);chapters(memory)
 city.visible=gallery.visible=false
 p.set(0,1.65,11);camera.rotation.set(.092,0,0,'YXZ')
 function use(){
@@ -301,6 +342,7 @@ quality.onchange=()=>{
  applyQuality()
 }
 function applyQuality(){
+ ao.enabled=level>0
  bloom.strength=level===2?.48:.35
  renderer.shadowMap.enabled=level>0;houseQuality(level);cityQuality(level);density(level);resize()
 }

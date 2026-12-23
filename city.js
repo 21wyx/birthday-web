@@ -2,7 +2,7 @@ import * as T from 'three'
 import {GLTFLoader} from './vendor/jsm/loaders/GLTFLoader.js'
 import {play} from './audio.js'
 import {CONFIG as C} from './config.js'
-import {city,camera,root,setRoot,box,orb,cyl,mesh,group,block,tag,lamp,sky,target,ticks,pi,paint,finish,bake,manager,warmCity} from './world.js'
+import {city,camera,root,setRoot,box,orb,cyl,mesh,group,block,tag,lamp,sky,target,ticks,pi,paint,finish,bake,manager,warmCity,mountains} from './world.js'
 
 const stone=finish('sandstone'),trim=finish('sandstone',0xac776c),gold=finish('gold')
 const paving=finish('paving'),moss=finish('moss'),jade=finish('paving',0x438881)
@@ -10,10 +10,10 @@ const rand=T.MathUtils.seededRandom
 export const gifts=new Set()
 export let gate=false
 let templeOpen=true
-let dust,sun,pondLight
+let dust,petals,sun,pondLight
 export function cityQuality(level){
- dust.visible=level>0&&!matchMedia('(prefers-reduced-motion:reduce)').matches
  dust.geometry.setDrawRange(0,level===2?145:65)
+ petals.count=[0,26,52][level]
  pondLight.visible=level>0
  sun.shadow.needsUpdate=true
 }
@@ -61,13 +61,15 @@ function lotusGeometry(){
  g.setIndex(index);g.computeVertexNormals()
  return g
 }
-function pond(){
+function pond(cityEnv){
  const water=new T.ShaderMaterial({
- uniforms:{time:{value:0}},
+ uniforms:{time:{value:0},skyMap:{value:cityEnv}},
  vertexShader:`varying vec3 p;
  void main(){vec4 world=modelMatrix*vec4(position,1.);p=world.xyz;gl_Position=projectionMatrix*viewMatrix*world;}`,
  fragmentShader:`varying vec3 p;
  uniform float time;
+ uniform sampler2D skyMap;
+ #include <cube_uv_reflection_fragment>
  void main(){
  vec2 q=p.xz;
  float r=length(q),t=time*.85;
@@ -79,6 +81,9 @@ function pond(){
  color+=vec3(.05,.1,.095)*smoothstep(.95,1.,wave)*smoothstep(-.2,.8,ring);
  float glint=exp(-4.*abs(q.x+.38*q.y+.22*swell))*smoothstep(.47,1.,wave);
  color+=vec3(1.,.65,.22)*(glint*1.5+.05)*(.55+fresnel);
+ vec3 n=normalize(vec3(.033*swell,1.,.05*wave));
+ vec3 reflected=reflect(normalize(p-cameraPosition),n);
+ color=mix(color,textureCubeUV(skyMap,reflected,.22).rgb,.09+.45*fresnel);
  color*=smoothstep(.0,.95,r)*.72+.28;
  color*=1.-.65*smoothstep(1.91,2.18,r);
  gl_FragColor=vec4(color,1.);
@@ -86,6 +91,7 @@ function pond(){
  #include <colorspace_fragment>
  }`
  })
+ water.envMap=cityEnv
  const surface=new T.Mesh(new T.CircleGeometry(2.21,64),water)
  surface.rotation.x=-pi/2;surface.position.y=.298;city.add(surface)
  ticks.push(t=>water.uniforms.time.value=t)
@@ -98,10 +104,11 @@ function pond(){
  }
 }
 
-export function ruins(card,saved,save){
+export function ruins(card,saved,save,cityEnv){
  gate=saved.gate
  for(const id of saved.gifts)gifts.add(id)
  setRoot(city);sky(false)
+ mountains(city,false)
  sun=city.children.find(o=>o.isDirectionalLight)
  sun.position.set(4,9,-10)
  sun.intensity=3.6
@@ -203,7 +210,7 @@ export function ruins(card,saved,save){
  cyl(0,.1,0,2.45,.25,0x934f42,32,1,rim)
  contact(0,0,0,6.27,6.27)
  block(0,0,4.35,4.35)
- pond()
+ pond(cityEnv)
  const petal=lotusGeometry(),bloom=new T.MeshStandardMaterial({
  vertexColors:true,side:T.DoubleSide,emissive:0xff4516,roughness:.62
  })
@@ -239,7 +246,24 @@ export function ruins(card,saved,save){
  dust=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(coords,3)),
  new T.PointsMaterial({map:shadow,size:.05,color:0xffe49a,transparent:true,opacity:.69,depthWrite:false,blending:T.AdditiveBlending}))
  city.add(dust)
- ticks.push(t=>dust.position.set(.22*Math.sin(t*.33),.28*Math.sin(t*.5),0))
+ petals=new T.InstancedMesh(petal,bloom,52)
+ petals.frustumCulled=false
+ city.add(petals)
+ const blade=new T.Object3D()
+ ticks.push(t=>{
+ // The frame loop supplies zero time while reduced motion is active.
+ dust.visible=petals.visible=petals.count>0&&t>0
+ if(!city.visible||!petals.visible)return
+ dust.position.set(.22*Math.sin(t*.33),.28*Math.sin(t*.5),0)
+ for(let i=0;i<petals.count;i++){
+ const phase=i*2.4+t*.82,fall=(i*.618+t*(.052+.008*(i%4)))%1
+ blade.position.set(4.1*Math.sin(i*13)+.58*Math.cos(phase),5.8*(1-fall),5.3*Math.cos(i*7)+.4*Math.sin(phase))
+ blade.rotation.set(phase,.7*phase,.45*Math.sin(phase))
+ blade.scale.setScalar((.067+.012*(i%5))*Math.min(1,fall*12,(1-fall)*12))
+ blade.updateMatrix();petals.setMatrixAt(i,blade.matrix)
+ }
+ petals.instanceMatrix.needsUpdate=true
+ })
  const door=group(-1.5,0,-6)
  const panel=model('inner_door',1.5,1.8,0,door)
  box(0,0,0,3,3.6,.35,0x934f42,panel)

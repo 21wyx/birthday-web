@@ -34,7 +34,7 @@ try{
  })
  }
  const maps=folders=>folders.flatMap(folder=>['albedo_delit','normal','orm'].map(name=>'/models/hypbr/'+folder+'/'+name+'.webp'))
- const houseAssets=['/models/nightstand-baked.glb','/models/fridge.glb',...maps(['american_walnut_floor','waffle_cotton_linen','brushed_anodized_plate'])]
+ const houseAssets=['/models/nightstand-baked.glb','/models/fridge.glb','/models/desk.glb','/models/sofa.glb',...maps(['american_walnut_floor','waffle_cotton_linen','brushed_anodized_plate'])]
  const cityMaps=maps(['red_sandstone_ashlar','sandstone_flagstone_patio','cushion_moss','brushed_satin_brass'])
  const cityAssets=paths=>paths.filter(p=>p.startsWith('/models/city/')||cityMaps.includes(p))
  const cityLoaded=()=>page.waitForEvent('requestfinished',()=>cityAssets(finished).length===10+cityMaps.length)
@@ -150,6 +150,7 @@ try{
 
  await page.reload();await waitText('#enter','继续探索');await enter()
  await waitText('#progress b','5 / 5')
+ const night=await page.evaluate(()=>world.scene.environment.uuid)
  await pose(-3.441,1.98,-3,-3.441,1.621,-1.58)
  await hint('接入')
  assert.deepEqual(cityAssets(requests),[])
@@ -166,6 +167,7 @@ try{
  assert.deepEqual(cityAssets(finished).sort(),cityFiles.sort())
  console.log('PASS lazy Lotus models and textures')
  assert.equal((await saved()).last,'city')
+ assert.notEqual(await page.evaluate(()=>world.scene.environment.uuid),night)
  await floor(-4.9,-2.5,0)
  for(let i=0;i<4;i++)await floor(-5.4-i*.94,-1.4,.2*(i+1))
  await floor(-9.286,-3.5,.8);await floor(-6.34,-.4,0)
@@ -211,7 +213,7 @@ try{
  console.log('PASS city resume and repeat entry without duplicate requests')
 
  await page.click('#help')
- for(const index of [1,0]){
+ for(const index of [1,2,0]){
  await page.selectOption('#quality',{index})
  assert.equal(await page.evaluate(()=>localStorage.getItem('birthday.quality')),String(index))
  }

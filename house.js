@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {GLTFLoader} from './vendor/jsm/loaders/GLTFLoader.js'
+import {RoundedBoxGeometry} from './vendor/jsm/geometries/RoundedBoxGeometry.js'
 import {CONFIG as C} from './config.js'
-import {home,camera,box,orb,cyl,mesh,group,block,target,ticks,pi,paint,finish,applyPBR,bake,photos,manager} from './world.js'
+import {home,camera,box,orb,cyl,mesh,group,block,target,ticks,pi,paint,finish,applyPBR,bake,photos,manager,mountains} from './world.js'
 
 export let opened=false
 const rand=T.MathUtils.seededRandom
@@ -33,6 +34,11 @@ function furniture(file,x,z,setup){
  moonlight.shadow.needsUpdate=readingLight.shadow.needsUpdate=true
  }).catch(error=>console.warn(file,error))
 }
+function furnish(scene){
+ const surfaces={oak,walnut,gold,sea:cloth(0x357477),teal:cloth(0x388889)}
+ for(const part of scene.children)part.userData.finish=surfaces[part.material.name]
+ bake(scene)
+}
 
 function light(x,y,z,color,power,range){
  const l=new T.PointLight(color,power,range,2)
@@ -60,21 +66,19 @@ function beam(a,b,r,c,parent=home,n=7){
 function hoop(x,y,z,r,t,c,parent=home){
  return mesh(new T.TorusGeometry(r,t,6,24),x,y,z,1,1,1,c,parent)
 }
-// Project the edges of a subdivided box onto quarter cylinders and corner octants.
 function cushion(x,y,z,w,h,d,r,c,parent=home){
- const g=new T.BoxGeometry(w,h,d,5,5,5),{position,normal}=g.attributes
- const limit=new T.Vector3(w/2-r,h/2-r,d/2-r),lo=limit.clone().negate()
- const v=new T.Vector3(),core=new T.Vector3()
+ return mesh(new RoundedBoxGeometry(w,h,d,2,r),x,y,z,1,1,1,c,parent)
+}
+// Round the faces as well as the corners, then flatten to the pillow's proportions.
+const puff=new RoundedBoxGeometry(1,1,1,5,.33)
+function drape(x,y,z,w,d,c,fold){
+ const g=new T.PlaneGeometry(w,d,w>1?72:32,Math.ceil(d*24)).rotateX(-pi/2)
+ const {position}=g.attributes
  for(let i=0;i<position.count;i++){
- v.fromBufferAttribute(position,i)
- for(const k of ['x','y','z']){
- const u=Math.abs(v[k])/(limit[k]+r)
- v[k]=Math.sign(v[k])*(u>.9?limit[k]+r:u>.5?limit[k]+r*.53:limit[k])
+ position.setXYZ(i,...fold(position.getX(i),position.getZ(i)))
  }
- core.copy(v).clamp(lo,limit);v.sub(core).normalize()
- normal.setXYZ(i,v.x,v.y,v.z);v.multiplyScalar(r).add(core);position.setXYZ(i,v.x,v.y,v.z)
- }
- return mesh(g,x,y,z,1,1,1,c,parent)
+ g.computeVertexNormals()
+ mesh(g,x,y,z,1,1,1,c)
 }
 function decal(map,x,y,z,w,h,u=0,v=0,b=1,d=1,parent=home,unlit=true){
  const g=plane.clone(),uv=g.attributes.uv
@@ -161,6 +165,7 @@ function night(){
  }`
  }))
  home.add(dome)
+ mountains(home,true)
  home.add(new T.HemisphereLight(0xb5cbff,0xedafaa,.88))
  moonlight=new T.DirectionalLight(0x86baff,1.62)
  moonlight.position.set(7,12,5);moonlight.castShadow=true
@@ -194,6 +199,8 @@ function night(){
  for(let i=0;i<76;i++){
  const a=i*2.4,x=Math.sin(a)*(10+rand()*12),z=Math.cos(a)*(13+rand()*10)-3,h=3+rand()*5
  if(z>0&&Math.abs(x)<7)continue
+ // Leave a view past the pines from the bedroom sill.
+ if(x>5&&Math.abs(z+6.17+.58*(x-5))<4)continue
  cyl(x,h*.25,z,h*.023,h*.5,trim,7,.65)
  for(let j=0;j<5;j++)cyl(x,h*(.36+j*.132),z,h*(.237-j*.032),h*.38,
  lit([0x0e1c32,0x11253d,0x142c42,0x193748,0x234257][j]),8,0).rotation.z=Math.sin(i+j)*.08
@@ -337,6 +344,7 @@ function windowFrame(x,z,angle){
  }
  box(0,.33,0,2.14,.058,.145,oak,frame)
  box(0,-.93,0,2.58,.112,.65,oak,frame)
+ if(angle)pot(-.36,-.874,-.185,.098,frame)
  beam([-1.32,1.03,-.22],[1.32,1.03,-.22],.027,gold,frame)
  if(!angle){
  box(0,-.835,.299,2.07,.27,.32,pine,frame)
@@ -499,7 +507,7 @@ function book(x,y,z,w,c){
  box(x-w*.5,y,z,.012,.06,w*.75,c)
 }
 function living(memory,bonus){
- const teal=cloth(0x388889),sea=cloth(0x357477),rust=cloth(0xce5741)
+ const rust=cloth(0xce5741)
  // Rails and recessed panels continue around the reading corner.
  for(const y of [.41,1.31,3.44])box(0,y,-7.862,9.86,.115,.105,walnut)
  for(let j=0;j<40;j++)box(-4.79+j*.245,.851,-7.892,.24,.883,.056,pine)
@@ -513,28 +521,21 @@ function living(memory,bonus){
  rug(-.18,-5.51,3.92,2.76)
  block(-.15,-6.99,3.26,1.09)
  pool(-.15,.355,-6.83,4.31,1.93)
- cushion(-.15,.552,-6.99,3.24,.217,1.058,.067,sea)
- for(const s of [-1,1]){
- for(const t of [-1,1])cyl(-.15+1.438*s,.42,-6.95+t*.401,.053,.176,walnut,8,1.25)
- cushion(-.15+1.488*s,.841,-6.98,.292,.593,1.119,.108,sea)
- }
- for(let i=-1;i<=1;i++){
- const x=-.15+i*.896
- cushion(x,.705,-6.899,.89,.192,.937,.087,teal)
- cushion(x,1.036,-7.304,.906,.782,.264,.116,teal).rotation.x=-.144
- for(const j of [-1,1])orb(x+j*.201,1.095,-7.176,.04,.043,.029,sea)
- }
- for(const [x,y,c,a] of [[-1.23,1.089,0xfab259,.24],[-.84,1.01,0xe76851,-.19],[.985,1.08,0xffd69e,-.28]]){
+ furniture('sofa',-.15,-6.99,furnish)
+ for(const [x,y,c,a] of [[-1.23,1.055,0xfab259,.24],[-.84,1.035,0xe76851,-.19],[.985,1.055,0xffd69e,-.28]]){
  const pillow=group(x,y,-6.957);pillow.rotation.set(-.225,.14,a)
- cushion(0,0,0,.51,.49,.233,.114,cloth(c),pillow)
- for(let i=-1;i<=1;i++)box(i*.116,0,.117,.066,.066,.005,i?milk:rust,pillow).rotation.z=.785
+ mesh(puff,0,0,0,.51,.49,.233,cloth(c),pillow)
+ for(let i=-1;i<=1;i++)box(i*.105,0,.116,.061,.061,.006,i?milk:rust,pillow).rotation.z=.785
  }
- for(let j=0;j<10;j++){
- const x=.34+j*.061,wave=Math.cos(j*1.34)*.009
- box(x,.818+wave,-6.731,.065,.04,.746,rust)
- box(x,.652,-6.368+wave,.064,.36,.04,rust)
- for(const y of [.527,.56])box(x,y,-6.345+wave,.061,.015,.012,milk)
- box(x,.444,-6.37+wave,.019,.075,.011,milk)
+ const throwFold=(u,v)=>{
+ const drop=Math.max(0,v-.15),wave=.012*Math.cos(38*u+2*v)+.005*Math.sin(65*u-v)
+ return [u,.83+wave-drop+Math.min(.06,drop)*.64,-6.55+v-drop+.126*Math.tanh(drop*15)+wave]
+ }
+ drape(.58,0,0,.64,1.1,rust,throwFold)
+ for(const v of [.467,.502])drape(.58,0,.004,.64,.014,milk,(u,t)=>throwFold(u,v+t))
+ for(let j=0;j<14;j++){
+ const [u,y,z]=throwFold((j-6.5)*.046,.55)
+ cyl(.58+u,y-.033,z,.009,.075,milk,6)
  }
  block(-.2,-5.109,1.68,.834)
  pool(-.2,.359,-5.109,2.77,1.652)
@@ -543,6 +544,16 @@ function living(memory,bonus){
  cushion(-.2,.771,-5.109,1.72,.092,.83,.045,oak)
  mug(-.722,.817,-5.165,ivory);mug(-.33,.817,-4.987,pine)
  book(.276,.85,-5.16,.439,walnut);book(.236,.915,-5.15,.353,pine)
+ const glaze={color:0x77c2be,roughness:.19}
+ const profile=[[.065,0],[.1,.048],[.11,.105],[.104,.163],[.054,.234],[.044,.265],[.045,.305]]
+ mesh(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),24),-.16,.817,-5.323,1,1,1,glaze)
+ cyl(-.16,1.122,-5.323,.05,.014,gold,20)
+ for(const s of [-1,0,1]){
+ const x=-.16+s*.105,y=1.425-.066*Math.abs(s)
+ beam([-.16,1.112,-5.323],[x,y,-5.323],.005,pine)
+ for(let j=0;j<5;j++)orb(x+.035*Math.cos(j*1.257),y+.035*Math.sin(j*1.257),-5.323,.056,.059,.042,s?milk:rust)
+ orb(x,y,-5.3,.043,.043,.032,gold)
+ }
  pool(-.722,.824,-5.165,.381,.289);pool(-.33,.824,-4.987,.33,.281)
  pool(.274,.823,-5.16,.886,.582)
  const fx=1.883
@@ -601,11 +612,9 @@ function living(memory,bonus){
 function study(enter){
  // Desk faces the path from the door. The screen looks into the room.
  block(-3.34,-1.70,2.558,.858)
- cushion(-3.34,1.039,-1.7,2.61,.092,.88,.041,oak)
- for(const x of [-4.455,-2.229]){
- for(const z of [-1.415,-1.998])box(x,.68,z,.077,.701,.071,iron)
- box(x,.372,-1.7,.09,.081,.71,iron)
- }
+ furniture('desk',-3.34,-1.7,furnish)
+ book(-4.341,1.117,-1.936,.378,walnut)
+ book(-4.308,1.18,-1.953,.315,pine)
  pool(-3.34,.339,-1.7,3.88,1.57)
  pool(-2.461,.341,-1.77,.788,1.135)
  pool(-3.43,.344,-2.073,1.97,1.43,0x3888ff,.14)
@@ -684,20 +693,31 @@ function bedroom(){
  for(let i=-2;i<=2;i++)cushion(3.772+i*.333,1.136,-7.595,.337,.661,.179,.072,denim)
  cushion(3.772,.763,-6.555,1.748,.278,2.205,.124,milk)
  for(const s of [-1,1]){
- const pillow=cushion(3.772+s*.411,1.024,-7.245,.754,.242,.531,.119,milk)
+ const pillow=mesh(puff,3.772+s*.411,1.024,-7.245,.754,.259,.531,milk)
  pillow.rotation.set(.22,.084*s,.038*s)
  }
- cushion(3.772,.948,-6.17,1.817,.248,1.576,.116,blue)
- cushion(3.772,1.077,-6.838,1.814,.114,.301,.054,milk)
- for(let j=0;j<7;j++){
- const x=3.772+(j-3)*.249
- cushion(x,1.037,-6.147,.261,.111,1.237,.051,blue)
+ const quilt=(u,v)=>{
+ const side=Math.max(0,Math.abs(u)-.78),foot=Math.max(0,v-.64)
+ const wave=.014*Math.cos(25*u+Math.sin(5*v))+.007*Math.sin(16*v+9*u)
+ return [u+Math.sign(u)*(.151*Math.tanh(8*side)-side),
+ wave-Math.hypot(side,foot)**1.35,v+.167*Math.tanh(8*foot)-foot]
  }
- cushion(3.772,1.103,-5.762,1.856,.077,.5,.037,cloth(0xd48154))
+ drape(3.772,1.053,-6.17,2.48,1.82,blue,(u,v)=>quilt(u,v+.14))
+ drape(3.772,1.085,-6.17,2.52,.32,milk,(u,v)=>quilt(u,v-.68))
+ const runner=(u,v)=>{
+ const [x,y,z]=quilt(u,v+.408)
+ return [x*1.024,y+.008*Math.cos(u*43+v*6),z]
+ }
+ drape(3.772,1.091,-6.17,2.796,.5,cloth(0xd48154),runner)
  for(const s of [-1,1]){
- box(3.772+s*.917,.887,-5.762,.035,.436,.498,cloth(0xd48154))
- for(let j=0;j<11;j++)box(3.772+s*.916,.647,-5.994+j*.046,.019,.086,.019,milk)
- for(const z of [-5.952,-5.576])box(3.772,1.145,z,1.817,.009,.032,milk)
+ drape(3.772,1.097,-6.17,2.796,.028,milk,(u,v)=>{
+ const [x,y,z]=runner(u,v+s*.19)
+ return [x*1.005,y,z]
+ })
+ for(let j=0;j<11;j++){
+ const [x,y,z]=runner(s*1.398,(j-5)*.046)
+ cyl(3.772+x,1.056+y,-6.17+z,.009,.077,milk,6)
+ }
  }
  block(2.478,-7.313,.642,.619)
  furniture('nightstand-baked',2.476,-7.333,stand=>{

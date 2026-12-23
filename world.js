@@ -48,6 +48,25 @@ export function lamp(x,y,z,size=1,power=0,parent=root){
  if(power){const l=new T.PointLight(0xffaa51,power,6);parent.add(l);l.position.copy(s.position)}
  return s
 }
+// Two concentric ridgelines. The lighter foothills fade into the horizon haze.
+export function mountains(parent,night){
+ for(let layer=0;layer<2;layer++){
+ const radius=64-layer*13
+ const ridge=new T.CylinderGeometry(radius,radius,1,160,1,true)
+ const {position}=ridge.attributes,colors=[]
+ const peak=new T.Color(night?[0x3b426f,0x252f55][layer]:[0xc5978a,0x976f71][layer])
+ const haze=new T.Color(night?0x514367:0xffca93)
+ for(let i=0;i<position.count;i++){
+ const a=Math.atan2(position.getX(i),position.getZ(i))+layer*1.3
+ const h=(night?.246:.354)-.081*layer+.075*Math.sin(5*a)+.037*Math.sin(13*a)+.019*Math.cos(37*a)
+ const top=position.getY(i)>0
+ position.setY(i,top?radius*h:-2)
+ colors.push(...(top?peak:haze).toArray())
+ }
+ ridge.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ parent.add(new T.Mesh(ridge,new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true})))
+ }
+}
 export function sky(night){
  const t=paint(4,512,(a,w,h)=>{
  const g=a.createLinearGradient(0,0,0,h)
@@ -211,7 +230,7 @@ export function bake(parent){
  const point=new T.Vector3(),normal=new T.Vector3(),tint=new T.Color()
  parent.traverse(o=>{
  if(!o.isMesh||!o.userData.finish)return
- const f=o.userData.finish,key=f.kind??f.map??(f.unlit?'light':'plain')
+ const f=o.userData.finish,key=f.kind??f.map??f.roughness??(f.unlit?'light':'plain')
  if(!buckets.has(key))buckets.set(key,{f,position:[],normal:[],color:[],uv:[],index:[]})
  const b=buckets.get(key),offset=b.position.length/3
  const matrix=new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld)
@@ -220,7 +239,11 @@ export function bake(parent){
  tint.set(f.color)
  for(let i=0;i<position.count;i++){
  point.fromBufferAttribute(position,i);normal.fromBufferAttribute(n,i)
- if(f.tile&&o.geometry.type==='CylinderGeometry'&&Math.abs(normal.y)<.99){
+ if(f.kind==='linen'&&o.geometry.type==='PlaneGeometry'){
+ // Follow the fabric across a fold instead of switching projection axes at its lip.
+ const {width,height}=o.geometry.parameters
+ b.uv.push(uv.getX(i)*width/f.tile,uv.getY(i)*height/f.tile)
+ }else if(f.tile&&o.geometry.type==='CylinderGeometry'&&Math.abs(normal.y)<.99){
  b.uv.push(uv.getX(i)*2*pi*o.scale.x/f.tile,uv.getY(i)*o.scale.y/f.tile)
  }else if(f.tile){
  const x=Math.abs(normal.x),y=Math.abs(normal.y),z=Math.abs(normal.z)
