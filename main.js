@@ -176,7 +176,7 @@ function aim(){
  if(root===city&&t.pos.x>6&&p.x<5.85)continue
  if(root===city&&t.label===C.final&&p.z>-6)continue
  projected.copy(t.pos).project(camera)
- const score=t.label===C.open&&Math.abs(p.x)<1.05&&p.z<3
+ const score=(t.label===C.open||t.label===C.closeDoor)&&Math.abs(p.x)<1.05&&p.z<3
  ? .01 : Math.hypot(projected.x*camera.aspect,projected.y)
  if(projected.z<1&&projected.z>0&&score<best){best=score;current=t}
  }

@@ -2,13 +2,14 @@ import * as T from 'three'
 import {GLTFLoader} from './vendor/jsm/loaders/GLTFLoader.js'
 import {play} from './audio.js'
 import {CONFIG as C} from './config.js'
-import {city,root,setRoot,box,orb,cyl,mesh,group,block,tag,lamp,sky,target,ticks,pi,paint,finish,bake} from './world.js'
+import {city,camera,root,setRoot,box,orb,cyl,mesh,group,block,tag,lamp,sky,target,ticks,pi,paint,finish,bake} from './world.js'
 
 const stone=finish('sandstone'),trim=finish('sandstone',0xac776c),gold=finish('gold')
 const paving=finish('paving'),moss=finish('moss'),jade=finish('paving',0x438881)
 const rand=T.MathUtils.seededRandom
 export const gifts=new Set()
 export let gate=false
+let templeOpen=true
 let dust,sun,pondLight
 export function cityQuality(level){
  dust.visible=level>0&&!matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -241,7 +242,9 @@ export function ruins(card,saved,save){
  box(0,0,0,3,3.6,.35,0x934f42,panel)
  if(gifts.size===4)door.rotation.y=pi/2
  block(0,-6,3,.4,()=>door.rotation.y<1.42)
- block(-1.5,-7.5,.35,3,()=>gifts.size===4)
+ block(-1.5,-7.5,.35,3,()=>door.rotation.y>1.42)
+ target(0,1.85,-5.62,C.closeTemple,()=>{const q=camera.position;if(Math.abs(q.x)<1.75&&Math.abs(q.z+6)<.65)return;templeOpen=false},()=>gifts.size===4&&templeOpen)
+ target(0,1.85,-5.62,C.openTemple,()=>{templeOpen=true},()=>gifts.size===4&&!templeOpen)
  block(0,-8.6,1.5,1)
  const drop=group(0,0,-8.6)
  const shrine=model('shrine',0,0,0,drop)
@@ -274,10 +277,11 @@ export function ruins(card,saved,save){
  lit.visible=gate
  plate.position.y+=((gate?.062:.12)-plate.position.y)*k
  if(gate)for(const part of plate.children)part.material.emissive.set(0xffa524)
- const moving=(gate&&spin.rotation.y<1.55)||(gifts.size===4&&door.rotation.y<1.55)
+ const targetDoor=Number(gifts.size===4&&templeOpen)*pi/2
+ const moving=(gate&&spin.rotation.y<1.55)||Math.abs(door.rotation.y-targetDoor)>.01
  spin.rotation.y+=(Number(gate)*pi/2-spin.rotation.y)*k
  spin.position.z+=(Number(gate)*1.39-spin.position.z)*k
- door.rotation.y+=(Number(gifts.size===4)*pi/2-door.rotation.y)*k
+ door.rotation.y+=(targetDoor-door.rotation.y)*k
  if(moving)sun.shadow.needsUpdate=true
  })
  for(let j=0;j<4;j++){

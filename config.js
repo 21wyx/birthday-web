@@ -24,7 +24,7 @@ export const CONFIG={
  guideMs:5500,typeMs:95,ratio:[.75,1.15,1.6],
 
  home:'异地补给小屋',city:'莲华古城',memory:'五城回忆',lotus:'莲花印记',sample:'示例占位',
- start:'点击探索　·　WASD 移动　 E 互动',touch:'左侧移动　右侧滑动视角',walk:'沿石板路走近木门',use:'按 E ',tap:'点按',view:'查看',open:'推开木门',link:'接入',fridge:'开关冰箱',sound:'环境音与音效',close:'关闭',
+ start:'点击探索　·　WASD 移动　 E 互动',touch:'左侧移动　右侧滑动视角',walk:'沿石板路走近木门',use:'按 E ',tap:'点按',view:'查看',open:'推开木门',closeDoor:'关上木门',openTemple:'打开内殿门',closeTemple:'关上内殿门',link:'接入',fridge:'开关冰箱',sound:'环境音与音效',close:'关闭',
  sign:'长沙 ↔ 台州',plates:['湘 A','浙 J'],roads:['西湖 →','← 滕王阁','古城墙 →'],notes:['记得吃饭','今晚视频'],route:'长沙 — 杭州 — 南昌 — 衢州 — 台州',
  cities:[
  {name:'长沙',ticket:'茶颜 · 岳麓山 · 校园卡',line:'想和你再走一遍放学那条路。',photo:''},
