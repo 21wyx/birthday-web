@@ -105,14 +105,38 @@ export const picture=(i,x,y,z,w)=>mesh(flat,x,y,z,w,w*.667,1,photos[i])
 
 // House finishes use one repeat per physical tile, independent of mesh size.
 const finishes=new Map()
+const hypbr={
+ floor:{folder:'american_walnut_floor',tile:1},
+ linen:{folder:'waffle_cotton_linen',tile:.42},
+ steel:{folder:'brushed_anodized_plate',tile:.6,roughness:.4,metalness:.48}
+}
+const textures=new T.TextureLoader()
+export function applyPBR(material,kind){
+ const surface=hypbr[kind]
+ if(!surface.maps){
+ surface.maps=Promise.all(['albedo_delit','normal','orm'].map(async name=>{
+ const map=await textures.loadAsync('./models/hypbr/'+surface.folder+'/'+name+'.webp')
+ if(name==='albedo_delit')map.colorSpace=T.SRGBColorSpace
+ map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
+ return map
+ }))
+ }
+ surface.maps.then(([map,normalMap,orm])=>{
+ Object.assign(material,{map,normalMap,aoMap:orm,roughnessMap:orm,metalnessMap:orm,
+ roughness:kind==='steel'?1.6:1,metalness:kind==='steel'?.48:1})
+ if(kind==='linen')material.color.multiplyScalar(1.85)
+ material.needsUpdate=true
+ }).catch(error=>console.warn(surface.folder,error))
+}
 export function finish(kind,color=0xffffff){
+ if(hypbr[kind])return {kind,color,tile:hypbr[kind].tile,roughness:hypbr[kind].roughness,metalness:hypbr[kind].metalness}
  if(!finishes.has(kind)){
- const tile={oak:1.18,floor:2.5,plaster:1.6,slate:1.7,linen:.42,steel:.6,paper:.32,stone:1.2,grass:2.4}
+ const tile={oak:1.18,ceiling:2.5,plaster:1.6,slate:1.7,paper:.32,stone:1.2,grass:2.4}
  const map=paint(512,512,(a,w,h)=>{
  const rand=T.MathUtils.seededRandom
  const fill=(c,x=0,y=0,b=w,d=h)=>{a.fillStyle=c;a.fillRect(x,y,b,d)}
  fill('#f1efeb')
- if(kind==='oak'||kind==='floor'){
+ if(kind==='oak'||kind==='ceiling'){
  const rows=kind==='oak'?1:10
  for(let j=0;j<rows;j++){
  const y=j*h/rows,H=h/rows,cut=rand()*w
@@ -136,11 +160,6 @@ export function finish(kind,color=0xffffff){
  fill(g,x+1,y,61,60);fill('#ffffff88',x+1,y,3,60)
  fill('rgba(20,12,23,'+rand()*.16+')',x+1,y,61,60)
  }
- }else if(kind==='linen'||kind==='steel'){
- for(let i=0;i<w;i+=4){
- fill('#725f552c',0,i,w,1);fill('#fff',0,i+1,w,1)
- if(kind==='linen')fill('#5e48342e',i,0,1,h)
- }
  }else if(kind==='grass'){
  fill('#a8adb4')
  for(let i=0;i<23000;i++){
@@ -155,7 +174,7 @@ export function finish(kind,color=0xffffff){
  }
  }
  const data=a.getImageData(0,0,w,h),p=data.data
- const strength=kind==='stone'?42:kind==='steel'?8:24
+ const strength=kind==='stone'?42:24
  for(let i=0;i<p.length;i+=4){
  const n=(rand()-.5)*strength
  p[i]+=n;p[i+1]+=n;p[i+2]+=n
@@ -163,7 +182,7 @@ export function finish(kind,color=0xffffff){
  a.putImageData(data,0,0)
  })
  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
- finishes.set(kind,{map,tile:tile[kind],roughness:kind==='steel'?.34:kind==='oak'?.58:.9,metalness:kind==='steel'?.48:0})
+ finishes.set(kind,{map,tile:tile[kind],roughness:kind==='oak'?.58:.9})
  }
  return {...finishes.get(kind),color}
 }
@@ -175,7 +194,7 @@ export function bake(parent){
  const point=new T.Vector3(),normal=new T.Vector3(),tint=new T.Color()
  parent.traverse(o=>{
  if(!o.isMesh||!o.userData.finish)return
- const f=o.userData.finish,key=f.map??(f.unlit?'light':'plain')
+ const f=o.userData.finish,key=f.kind??f.map??(f.unlit?'light':'plain')
  if(!buckets.has(key))buckets.set(key,{f,position:[],normal:[],color:[],uv:[],index:[]})
  const b=buckets.get(key),offset=b.position.length/3
  const matrix=new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld)
@@ -211,6 +230,7 @@ export function bake(parent){
  if(f.map)options.map=f.map
  const material=f.unlit?new T.MeshBasicMaterial({...options,toneMapped:false}):
  new T.MeshStandardMaterial({...options,roughness:f.roughness??.78,metalness:f.metalness??0})
+ if(f.kind)applyPBR(material,f.kind)
  const m=new T.Mesh(geometry,material)
  m.castShadow=m.receiveShadow=!f.unlit
  parent.add(m)

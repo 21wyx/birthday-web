@@ -1,6 +1,7 @@
 import * as T from 'three'
+import {GLTFLoader} from './vendor/jsm/loaders/GLTFLoader.js'
 import {CONFIG as C} from './config.js'
-import {home,box,orb,cyl,mesh,group,block,target,ticks,pi,paint,finish,bake,photos} from './world.js'
+import {home,box,orb,cyl,mesh,group,block,target,ticks,pi,paint,finish,applyPBR,bake,photos} from './world.js'
 
 export let opened=false
 const rand=T.MathUtils.seededRandom
@@ -20,6 +21,17 @@ export function houseQuality(level){
  extras.visible=level>0
  smoke.children.forEach((p,i)=>p.visible=i<[3,7,11][level])
  starLayers.forEach((p,i)=>p.visible=level>=i)
+}
+
+const models=new GLTFLoader()
+function furniture(file,x,z,setup){
+ models.loadAsync('./models/'+file+'.glb').then(({scene})=>{
+ scene.position.set(x,.33,z)
+ scene.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true})
+ setup(scene)
+ home.add(scene)
+ moonlight.shadow.needsUpdate=readingLight.shadow.needsUpdate=true
+ }).catch(error=>console.warn(file,error))
 }
 
 function light(x,y,z,color,power,range){
@@ -334,9 +346,10 @@ function windowFrame(x,z,angle){
 function cottage(){
  block(0,-8,10,.16)
  box(0,.14,-4,10,.32,8,stone)
- box(0,.309,-4,10,.042,8,finish('floor',0xc38456))
+ box(0,.309,-4,10,.04,8,oak)
+ mesh(plane,0,.33,-4,10,8,1,finish('floor')).rotation.x=-pi/2
  box(0,2,-8,10,3.4,.16,ivory)
- box(0,3.68,-4,10,.12,8,finish('floor',0xa97455))
+ box(0,3.68,-4,10,.12,8,finish('ceiling',0xa97455))
  for(let i=0;i<5;i++)box(0,3.55,-.28-i*1.88,10,.17,.16,walnut)
  for(const s of [-1,1]){
  block(s*5,-4,.16,8);block(s*3,0,4,.2)
@@ -682,15 +695,14 @@ function bedroom(){
  for(const z of [-5.952,-5.576])box(3.772,1.145,z,1.817,.009,.032,milk)
  }
  block(2.478,-7.313,.642,.619)
- box(2.476,.62,-7.333,.614,.56,.533,walnut)
- for(const y of [.519,.751]){
- box(2.476,y,-7.044,.569,.208,.051,oak)
- orb(2.476,y,-7.01,.06,.06,.047,gold)
- }
- box(2.476,.931,-7.333,.681,.076,.639,oak)
- cyl(2.476,.998,-7.333,.123,.065,gold)
- cyl(2.476,1.225,-7.333,.032,.463,gold)
- shade(2.476,1.492,-7.333,.211)
+ furniture('nightstand-baked',2.476,-7.333,stand=>{
+ const shade=stand.getObjectByName('lamp_shade')
+ shade.material=shade.material.clone()
+ shade.material.emissive.set(0xffb95c)
+ shade.material.emissiveIntensity=1.35
+ glow(2.316,1.19,-7.265,.68,.46)
+ light(2.316,1.14,-7.24,0xffae60,.8,3.1)
+ })
  const wall=group(3.598,2.387,-7.761)
  box(0,0,0,1.268,.899,.067,walnut,wall)
  box(0,0,.041,1.158,.796,.021,paper,wall)
@@ -795,39 +807,42 @@ function kitchen(memory){
  cyl(3.694,1.508,-.649,.192,.048,steel,20,.64)
  orb(3.694,1.558,-.649,.077,.069,.077,iron)
  for(const s of [-1,1])box(3.694+s*.204,1.431,-.649,.091,.044,.064,ink)
- block(4.454,-.647,.857,.891)
- const mint=finish('steel',0x9fd2c4)
- box(4.456,1.336,-.336,.856,1.949,.294,mint)
- for(const s of [-1,1]){
- box(4.456+s*.392,1.336,-.771,.071,1.952,.629,mint)
- box(4.456,1.336+s*.932,-.767,.851,.091,.623,mint)
+ let cold=false,ready=false
+ block(4.456,-.647,.7,.83,()=>ready)
+ target(4.456,1.579,-1.08,C.fridge,()=>cold=!cold,()=>ready)
+ furniture('fridge',4.456,-.647,fridge=>{
+ fridge.rotation.y=pi
+ fridge.scale.setScalar(1.16)
+ // The +Z panels share one material and lack UVs. The plate's riveted seams cross at (.5,.5).
+ for(const name of ['door','freezer']){
+ const g=fridge.getObjectByName(name).geometry
+ const {position}=g.attributes,uv=[]
+ for(let i=0;i<position.count;i++)uv.push(position.getX(i)/2,(position.getY(i)-.88)/2)
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  }
- box(4.456,1.337,-.497,.716,1.789,.035,lit(0xbbe2ef))
- for(let j=0;j<4;j++){
- const y=.531+j*.414
- box(4.456,y,-.766,.733,.042,.532,ivory)
- for(let k=0;k<3;k++){
- const x=4.222+k*.236
- cyl(x,y+.151,-.865,.073,.261,finish('steel',[0xed8048,0x47a7ac,0xf0c259][(j+k)%3]),14)
- cyl(x,y+.151,-.865,.077,.1,paper,14)
- cyl(x,y+.151,-.944,.024,.005,cloth([0xc65934,0x277666,0xd99836][k]),10).rotation.x=pi/2
- cyl(x,y+.289,-.865,.066,.025,steel)
+ applyPBR(fridge.getObjectByName('door').material,'steel')
+ const note=fridge.getObjectByName('note')
+ label(C.notes[0],-.1,1.057,.365,.148,.048,'#ffe590','#643426',note)
+ bake(note)
+ function hinge(names){
+ const pivot=group(-.2875,0,.343,fridge)
+ for(const name of names){
+ const part=fridge.getObjectByName(name)
+ part.castShadow=false // The house caches static shadow maps.
+ pivot.attach(part)
  }
+ return pivot
  }
- const fridge=group(4.884,.36,-1.108);let cold=false
- for(const [y,h] of [[.336,.656],[1.319,1.257]])cushion(-.432,y,0,.862,h,.125,.06,mint,fridge)
- for(const y of [.465,1.126])box(-.721,y,-.101,.042,.307,.074,gold,fridge)
- for(let j=0;j<4;j++){
- const x=-.682+j*.169,y=1.763-.071*(j%2)
- cyl(x,y,-.088,.058,.047,cloth([0xed6b46,0xf5b645,0x25667c,0xae403a][j]),6,1,fridge).rotation.x=pi/2
- }
- const note=group(-.393,1.347,-.081,fridge);note.rotation.set(0,pi,-.124)
- box(0,0,0,.399,.273,.02,paper,note)
- label(C.notes[0],0,0,.015,.387,.108,'#ffe590','#643426',note)
- orb(0,.116,.037,.057,.057,.052,walnut,note)
- bake(fridge)
- target(4.456,1.579,-1.19,C.fridge,()=>cold=!cold)
- ticks.push((t,k)=>fridge.rotation.y+=(-Number(cold)*1.5-fridge.rotation.y)*k)
+ const lower=hinge(['door','handle_bottom','mag_a','mag_b','mag_c','note','gap'])
+ const upper=hinge(['freezer','handle_top'])
+ ready=true
+ ticks.push((t,k)=>{
+ const angle=cold?-1.66:0
+ lower.rotation.y+=(angle-lower.rotation.y)*Math.min(1,k*1.4)
+ if(Math.abs(angle-lower.rotation.y)<.01)lower.rotation.y=angle
+ upper.rotation.y=lower.rotation.y
+ })
+ })
 }
 
 function kitchenShelf(){
