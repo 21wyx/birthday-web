@@ -1,0 +1,10 @@
+# Lotus City, metres, Z-up. Front faces -Y.
+foot = box(1.04,1.04,0.24) | bevel(all,0.05,2) | mat("shade", color=(0.52,0.31,0.25), roughness=0.86) | move(0,0,0.12)
+plinth = box(0.94,0.94,0.16) | bevel(all,0.03,1) | mat("sand", color=(0.96,0.80,0.62), roughness=0.83) | move(0,0,0.32)
+base = revolve([(0.46,0.4),(0.46,0.47),(0.38,0.54),(0.34,0.66)],segs=8) | mat("shade", color=(0.52,0.31,0.25), roughness=0.86)
+shaft = revolve([(0.34,0.66),(0.34,0.8),(0.317,0.88),(0.286,3.18),(0.32,3.24),(0.32,3.34)],segs=12) | flat() | mat("sand", color=(0.96,0.80,0.62), roughness=0.83)
+_ring = cyl(0.354,0.055,12) | mat("brass", color=(1,0.73,0.32), metallic=0.65, roughness=0.32)
+rings = inst(_ring,at=[(0,0,0.71),(0,0,3.28)])
+capital = revolve([(0.33,3.34),(0.41,3.46),(0.47,3.52),(0.47,3.63)],segs=8) | mat("shade", color=(0.52,0.31,0.25), roughness=0.86)
+band = box(0.87,0.87,0.075) | bevel(all,0.015,1) | mat("brass", color=(1,0.73,0.32), metallic=0.65, roughness=0.32) | move(0,0,3.6675)
+crown = box(1.06,1.06,0.295) | bevel(all,0.055,2) | mat("sand", color=(0.96,0.80,0.62), roughness=0.83) | move(0,0,3.8525)

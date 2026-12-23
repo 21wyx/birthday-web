@@ -1,0 +1,15 @@
+# Lotus City, metres, Z-up. Front faces -Y.
+foot = box(1.52,1.02,0.2) | bevel(all,0.045,2) | mat("shade", color=(0.52,0.31,0.25), roughness=0.86) | move(0,0,0.1)
+step = box(1.36,0.93,0.11) | bevel(all,0.02,1) | mat("brass", color=(1,0.73,0.32), metallic=0.65, roughness=0.32) | move(0,0,0.255)
+altar = box(1.22,0.82,0.72) | bevel(all,0.065,2) | mat("jade", color=(0.13,0.34,0.34), roughness=0.45) | move(0,0,0.67)
+_pier = revolve([(0.125,0.31),(0.125,0.4),(0.089,0.48),(0.082,0.89),(0.132,0.96),(0.132,1.03)],segs=8) | mat("sand", color=(0.96,0.80,0.62), roughness=0.83)
+piers = inst(_pier,at=[(-0.59,-0.37,0),(0.59,-0.37,0),(-0.59,0.37,0),(0.59,0.37,0)])
+seal = box(0.39,0.12,0.39) | bevel(all,0.036,2) | rot(0,45,0) | mat("brass", color=(1,0.73,0.32), metallic=0.65, roughness=0.32) | move(0,-0.424,0.67)
+rim = box(1.51,1,0.16) | bevel(all,0.043,2) | mat("sand", color=(0.96,0.80,0.62), roughness=0.83) | move(0,0,1.11)
+offering = revolve([(0.45,1.19),(0.57,1.26),(0.57,1.32),(0.48,1.32),(0.39,1.27)],segs=16) | mat("brass", color=(1,0.73,0.32), metallic=0.65, roughness=0.32)
+# Wall-mounted aureole behind the offering
+disc = cyl(1.12,0.11,24) | bevel(all,0.025,1) | rot(90,0,0) | mat("jade", color=(0.13,0.34,0.34), roughness=0.45) | move(0,1.12,1.75)
+halo = torus(1.04,0.044,segs=40,rings=6) | rot(90,0,0) | mat("brass", color=(1,0.73,0.32), metallic=0.65, roughness=0.32) | move(0,1.053,1.75)
+inner = torus(0.79,0.018,segs=40,rings=4) | rot(90,0,0) | mat("brass", color=(1,0.73,0.32), metallic=0.65, roughness=0.32) | move(0,1.05,1.75)
+_star = box(0.115,0.06,0.115) | bevel(all,0.012,1) | rot(0,45,0) | mat("brass", color=(1,0.73,0.32), metallic=0.65, roughness=0.32)
+stars = inst(_star,at=[(0,1.05,2.66),(0.643,1.05,2.393),(0.91,1.05,1.75),(0.643,1.05,1.107),(0,1.05,0.84),(-0.643,1.05,1.107),(-0.91,1.05,1.75),(-0.643,1.05,2.393)])

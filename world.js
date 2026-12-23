@@ -103,12 +103,16 @@ export const photos=C.cities.map(({photo},i)=>{
 })
 export const picture=(i,x,y,z,w)=>mesh(flat,x,y,z,w,w*.667,1,photos[i])
 
-// House finishes use one repeat per physical tile, independent of mesh size.
+// Finishes use one repeat per physical tile, independent of mesh size.
 const finishes=new Map()
 const hypbr={
  floor:{folder:'american_walnut_floor',tile:1},
  linen:{folder:'waffle_cotton_linen',tile:.42},
- steel:{folder:'brushed_anodized_plate',tile:.6,roughness:.4,metalness:.48}
+ steel:{folder:'brushed_anodized_plate',tile:.6,roughness:.4,metalness:.48},
+ sandstone:{folder:'red_sandstone_ashlar',tile:1.6},
+ paving:{folder:'sandstone_flagstone_patio',tile:1.6},
+ moss:{folder:'cushion_moss',tile:1.2},
+ gold:{folder:'brushed_satin_brass',tile:.8,roughness:.36,metalness:.55}
 }
 const textures=new T.TextureLoader()
 export function applyPBR(material,kind){
@@ -123,7 +127,7 @@ export function applyPBR(material,kind){
  }
  surface.maps.then(([map,normalMap,orm])=>{
  Object.assign(material,{map,normalMap,aoMap:orm,roughnessMap:orm,metalnessMap:orm,
- roughness:kind==='steel'?1.6:1,metalness:kind==='steel'?.48:1})
+ roughness:kind==='steel'?1.6:1,metalness:surface.metalness??1})
  if(kind==='linen')material.color.multiplyScalar(1.85)
  material.needsUpdate=true
  }).catch(error=>console.warn(surface.folder,error))

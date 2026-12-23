@@ -1,0 +1,5 @@
+# Lotus City, metres, Z-up. Front faces -Y.
+foot = box(0.81,0.59,0.066) | bevel(all,0.017,2) | mat("shade", color=(0.52,0.31,0.25), roughness=0.86) | move(0,0,0.033)
+tray = box(0.74,0.54,0.18) | bevel(all,0.034,2) | cut(box(0.61,0.41,0.24),at=(0,0,0.108)) | mat("sand", color=(0.96,0.80,0.62), roughness=0.83) | move(0,0,0.156)
+catch = box(0.13,0.065,0.13) | bevel(all,0.012,1) | rot(0,45,0) | mat("brass", color=(1,0.73,0.32), metallic=0.65, roughness=0.32) | move(0,-0.27,0.135)
+lip = box(0.77,0.565,0.033) | cut(box(0.61,0.41,0.08)) | mat("brass", color=(1,0.73,0.32), metallic=0.65, roughness=0.32) | move(0,0,0.23)

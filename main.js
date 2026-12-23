@@ -9,7 +9,7 @@ import {OutputPass} from './vendor/jsm/postprocessing/OutputPass.js'
 import {CONFIG as C} from './config.js'
 import {scene,camera,home,city,root,setRoot,targets,walls,ticks,photos,paint} from './world.js'
 import {house,houseQuality,opened} from './house.js'
-import {ruins,gifts,gate} from './city.js'
+import {ruins,gifts,gate,cityQuality} from './city.js'
 const $=s=>document.querySelector(s),hint=$('#hint'),modal=$('dialog'),stick=$('#stick')
 
 const settings=$('#settings'),quality=$('#quality'),sensitivity=$('#sensitivity'),cover=$('#cover')
@@ -266,7 +266,7 @@ quality.onchange=()=>{
 }
 function applyQuality(){
  bloom.strength=level===2?.48:.35
- renderer.shadowMap.enabled=level>0;houseQuality(level);density(level);resize()
+ renderer.shadowMap.enabled=level>0;houseQuality(level);cityQuality(level);density(level);resize()
 }
 applyQuality()
 $('#visit').onclick=()=>{modal.close();travel('gallery')}

@@ -1,0 +1,9 @@
+# Lotus City, metres, Z-up. Front faces -Y.
+foot = box(0.62,0.62,0.14) | bevel(all,0.033,2) | mat("shade", color=(0.52,0.31,0.25), roughness=0.86) | move(0,0,0.07)
+shaft = revolve([(0.29,0.14),(0.29,0.21),(0.22,0.26),(0.153,0.34),(0.129,0.63),(0.19,0.71),(0.286,0.76),(0.286,0.84)],segs=8) | flat() | mat("sand", color=(0.96,0.80,0.62), roughness=0.83)
+sill = box(0.57,0.57,0.075) | bevel(all,0.015,1) | mat("brass", color=(1,0.73,0.32), metallic=0.65, roughness=0.32) | move(0,0,0.8775)
+_bar = box(0.047,0.047,0.43) | bevel(vertical,0.008,1) | mat("shade", color=(0.52,0.31,0.25), roughness=0.86)
+cage = inst(_bar,at=[(-0.207,-0.207,1.13),(0.207,-0.207,1.13),(-0.207,0.207,1.13),(0.207,0.207,1.13)])
+eave = box(0.69,0.69,0.1) | bevel(all,0.028,2) | mat("shade", color=(0.52,0.31,0.25), roughness=0.86) | move(0,0,1.395)
+roof = revolve([(0.455,1.445),(0.339,1.501),(0.19,1.612),(0.117,1.69)],segs=4) | rot(0,0,45) | flat() | mat("sand", color=(0.96,0.80,0.62), roughness=0.83)
+finial = revolve([(0.109,1.69),(0.126,1.73),(0.075,1.78),(0.027,1.88)],segs=8) | mat("brass", color=(1,0.73,0.32), metallic=0.65, roughness=0.32)

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {CONFIG as C} from './config.js'
-import {scene,home,city,setRoot,picture,tag,target,block,ticks,paint,mesh,lamp,pi} from './world.js'
+import {scene,home,setRoot,picture,tag,target,block,ticks,paint,mesh,lamp,pi} from './world.js'
 
 export const gallery=new T.Group()
 scene.add(gallery)
@@ -40,7 +40,5 @@ export function chapters(memory){
  patch.material.transparent=true;patch.material.depthWrite=false;patch.material.blending=T.AdditiveBlending
  if(y<1)patch.rotation.x=-pi/2
  }
- const dust=points(city,310,.035,0xffedac,()=>[random()*17-8.5,random()*5,random()*16-8])
- ticks.push(t=>{dust.position.y=.34*Math.sin(t*.5);dust.position.x=.55*Math.sin(t*.35)})
  setRoot(home)
 }
