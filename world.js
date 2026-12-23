@@ -89,8 +89,10 @@ export function batch(r){
  r.add(m)
  }
 }
+export const manager=new T.LoadingManager()
+const textures=new T.TextureLoader(manager)
 export const photos=C.cities.map(({photo},i)=>{
- if(photo){const t=new T.TextureLoader().load(photo);t.colorSpace=T.SRGBColorSpace;return t}
+ if(photo){const t=textures.load(photo);t.colorSpace=T.SRGBColorSpace;return t}
  return paint(480,320,(a,w,h)=>{
  a.fillStyle=['#efad83','#80c9ca','#faa888','#afb0d3','#75b8da'][i];a.fillRect(0,0,w,h)
  a.fillStyle='#fff2b1';a.beginPath();a.arc(330,92,44,0,2*pi);a.fill()
@@ -109,14 +111,24 @@ const hypbr={
  floor:{folder:'american_walnut_floor',tile:1},
  linen:{folder:'waffle_cotton_linen',tile:.42},
  steel:{folder:'brushed_anodized_plate',tile:.6,roughness:.4,metalness:.48},
- sandstone:{folder:'red_sandstone_ashlar',tile:1.6},
- paving:{folder:'sandstone_flagstone_patio',tile:1.6},
- moss:{folder:'cushion_moss',tile:1.2},
- gold:{folder:'brushed_satin_brass',tile:.8,roughness:.36,metalness:.55}
+ sandstone:{folder:'red_sandstone_ashlar',tile:1.6,standIn:0xc58562},
+ paving:{folder:'sandstone_flagstone_patio',tile:1.6,standIn:0xd5ad83},
+ moss:{folder:'cushion_moss',tile:1.2,standIn:0x66813e},
+ gold:{folder:'brushed_satin_brass',tile:.8,roughness:.36,metalness:.55,standIn:0xffbc4f}
 }
-const textures=new T.TextureLoader()
+let pendingCity=[]
+export function warmCity(){
+ if(!pendingCity)return
+ const pending=pendingCity
+ pendingCity=null
+ for(const [material,kind] of pending)applyPBR(material,kind)
+}
 export function applyPBR(material,kind){
  const surface=hypbr[kind]
+ if(surface.standIn){
+ material.color.set(surface.standIn)
+ if(pendingCity){pendingCity.push([material,kind]);return}
+ }
  if(!surface.maps){
  surface.maps=Promise.all(['albedo_delit','normal','orm'].map(async name=>{
  const map=await textures.loadAsync('./models/hypbr/'+surface.folder+'/'+name+'.webp')
@@ -128,6 +140,7 @@ export function applyPBR(material,kind){
  surface.maps.then(([map,normalMap,orm])=>{
  Object.assign(material,{map,normalMap,aoMap:orm,roughnessMap:orm,metalnessMap:orm,
  roughness:kind==='steel'?1.6:1,metalness:surface.metalness??1})
+ if(surface.standIn)material.color.set(0xffffff)
  if(kind==='linen')material.color.multiplyScalar(1.85)
  material.needsUpdate=true
  }).catch(error=>console.warn(surface.folder,error))

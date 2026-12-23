@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {GLTFLoader} from './vendor/jsm/loaders/GLTFLoader.js'
 import {CONFIG as C} from './config.js'
-import {home,camera,box,orb,cyl,mesh,group,block,target,ticks,pi,paint,finish,applyPBR,bake,photos} from './world.js'
+import {home,camera,box,orb,cyl,mesh,group,block,target,ticks,pi,paint,finish,applyPBR,bake,photos,manager} from './world.js'
 
 export let opened=false
 const rand=T.MathUtils.seededRandom
@@ -23,7 +23,7 @@ export function houseQuality(level){
  starLayers.forEach((p,i)=>p.visible=level>=i)
 }
 
-const models=new GLTFLoader()
+const models=new GLTFLoader(manager)
 function furniture(file,x,z,setup){
  models.loadAsync('./models/'+file+'.glb').then(({scene})=>{
  scene.position.set(x,.33,z)

@@ -28,6 +28,11 @@ h1{font:700 clamp(32px,5vw,62px) 'STSong',serif;letter-spacing:.13em;margin:10px
 #route{letter-spacing:.22em;max-width:88vw;line-height:1.8}
 #enter,#visit,#reset,#confirm,#cancel,#skip{margin:18px auto 0;padding:0 32px}
 #enter{background:#ffe2a5;color:#312641;letter-spacing:.18em;min-width:186px;height:50px;font-weight:bold}
+#enter:disabled{cursor:wait;letter-spacing:.06em;transform:none}
+#loadpct{min-width:4ch;margin-left:6px;font-variant-numeric:tabular-nums;letter-spacing:0}
+#loadbar{width:186px;height:3px;margin:10px auto -13px;background:#ffe2a538;border-radius:3px;overflow:hidden;transition:opacity .26s}
+#loadbar i{display:block;height:100%;background:#ffe2a5;transform-origin:left;transform:scaleX(0);transition:transform .15s}
+#enter:enabled+#loadbar{opacity:0}
 #restart{margin:auto;background:transparent}
 #portrait{display:none;font-size:13px;color:#cdd7ef;margin-top:10px}
 @media(orientation:portrait){#portrait{display:block}}

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {GLTFLoader} from './vendor/jsm/loaders/GLTFLoader.js'
 import {play} from './audio.js'
 import {CONFIG as C} from './config.js'
-import {city,camera,root,setRoot,box,orb,cyl,mesh,group,block,tag,lamp,sky,target,ticks,pi,paint,finish,bake} from './world.js'
+import {city,camera,root,setRoot,box,orb,cyl,mesh,group,block,tag,lamp,sky,target,ticks,pi,paint,finish,bake,manager,warmCity} from './world.js'
 
 const stone=finish('sandstone'),trim=finish('sandstone',0xac776c),gold=finish('gold')
 const paving=finish('paving'),moss=finish('moss'),jade=finish('paving',0x438881)
@@ -19,8 +19,11 @@ export function cityQuality(level){
 }
 
 // Each slot starts with a local stand-in. Loading never owns a collider or a pivot.
-function loadModels(slots){
- const loader=new GLTFLoader(),surfaces={sand:stone,shade:trim,brass:gold,jade}
+const slots=new Map()
+export function loadCityModels(){
+ if(!slots.size)return
+ warmCity()
+ const loader=new GLTFLoader(manager),surfaces={sand:stone,shade:trim,brass:gold,jade}
  for(const [name,places] of slots){
  loader.loadAsync('./models/city/'+name+'.glb').then(({scene})=>{
  const lid=new T.Group()
@@ -39,6 +42,7 @@ function loadModels(slots){
  sun.shadow.needsUpdate=true
  }).catch(error=>console.warn(name,error))
  }
+ slots.clear()
 }
 
 // A cupped blade with a pointed tip, shared by all three whorls.
@@ -102,7 +106,6 @@ export function ruins(card,saved,save){
  sun.position.set(4,9,-10)
  sun.intensity=3.6
  city.children.find(o=>o.isHemisphereLight).intensity=1.23
- const slots=new Map()
  function model(name,x,y,z,parent=city,hinge){
  const g=group(x,y,z,parent)
  if(!slots.has(name))slots.set(name,[])
@@ -343,5 +346,4 @@ export function ruins(card,saved,save){
  },()=>!gifts.has(i)&&(i!==0||opened)&&((i!==1&&i!==3)||gate))
  })
  bake(city)
- loadModels(slots)
 }

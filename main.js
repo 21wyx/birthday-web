@@ -7,9 +7,9 @@ import {RenderPass} from './vendor/jsm/postprocessing/RenderPass.js'
 import {UnrealBloomPass} from './vendor/jsm/postprocessing/UnrealBloomPass.js'
 import {OutputPass} from './vendor/jsm/postprocessing/OutputPass.js'
 import {CONFIG as C} from './config.js'
-import {scene,camera,home,city,root,setRoot,targets,walls,ticks,photos,paint} from './world.js'
+import {scene,camera,home,city,root,setRoot,targets,walls,ticks,photos,paint,manager} from './world.js'
 import {house,houseQuality,opened} from './house.js'
-import {ruins,gifts,gate,cityQuality} from './city.js'
+import {ruins,gifts,gate,cityQuality,loadCityModels} from './city.js'
 const $=s=>document.querySelector(s),hint=$('#hint'),modal=$('dialog'),stick=$('#stick'),toast=$('#toast')
 
 const settings=$('#settings'),quality=$('#quality'),sensitivity=$('#sensitivity'),cover=$('#cover')
@@ -91,6 +91,7 @@ function memory(i,title){
 }
 function travel(name){
  pause();current=null
+ if(name==='city')loadCityModels()
  setRoot(rooms[name])
  for(const room of Object.values(rooms))room.visible=room===root
  saved.last=name
@@ -310,9 +311,31 @@ $('#returnCity').onclick=()=>travel('city')
 const fresh=!saved.visited.length
 $('#restart').hidden=fresh
 render()
-$('#enter').textContent=fresh?C.enter:C.resume
-$('#enter').disabled=false
-$('#enter').onclick=()=>{
+const enter=$('#enter'),bar=$('#loadbar'),pct=$('#loadpct')
+const photoUrls=C.cities.map(c=>c.photo).filter(Boolean)
+let photosDone=0
+function showLoad(value){
+ bar.ariaValueNow=String(value)
+ bar.firstElementChild.style.transform='scaleX('+value/100+')'
+ pct.textContent=value+'%'
+}
+function enableEntry(){
+ clearTimeout(loadTimeout)
+ manager.onProgress=manager.onLoad=undefined
+ bar.ariaHidden='true'
+ enter.textContent=fresh?C.enter:C.resume
+ enter.disabled=false
+}
+const loadTimeout=setTimeout(enableEntry,8000-performance.now())
+manager.onLoad=()=>{showLoad(100);enableEntry()}
+manager.onProgress=(url,loaded,total)=>{
+ // Optional photos share the manager but never hold the door closed.
+ if(photoUrls.includes(url))photosDone++
+ const done=loaded-photosDone,count=total-photoUrls.length
+ if(done<count)showLoad(Math.floor(100*done/count))
+ else if(loaded<total)manager.onLoad()
+}
+enter.onclick=()=>{
  initAudio();ambient();active=true
  travel(saved.last);intro=performance.now()
  cover.inert=true;document.body.classList.remove('waiting')

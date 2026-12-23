@@ -4,7 +4,9 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 <body class="waiting">
 <section id="cover"><div><span id="edition"></span><h1></h1><div id="route"></div>
-<button id="enter" disabled></button><button id="restart" hidden></button><span id="portrait"></span></div></section>
+<button id="enter" disabled><span></span> <span id="loadpct">0%</span></button>
+<div id="loadbar" role="progressbar" aria-label="小屋加载进度" aria-valuenow="0"><i></i></div>
+<button id="restart" hidden></button><span id="portrait"></span></div></section>
 <main>
 <button id="guide" hidden></button><button id="help">?</button>
 <nav hidden><button id="back"></button><button id="returnCity"></button></nav>
@@ -27,10 +29,10 @@ const $=s=>document.querySelector(s)
 $('h1').textContent=C.home
 $('#edition').textContent=C.edition
 $('#route').textContent=C.sign
-$('#enter').textContent=C.loading
+$('#enter span').textContent=C.loading
 import('./main.js').catch(error=>{
  console.warn(error)
  $('#route').textContent=C.fallback
- $('#enter').hidden=true
+ $('#enter').hidden=$('#loadbar').hidden=true
 })
 </script></body></html>

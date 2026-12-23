@@ -26,7 +26,18 @@ try{
  }
  browser=await chromium.launch({headless:true,executablePath,args:['--enable-unsafe-swiftshader']})
  const page=await browser.newPage({viewport:{width:560,height:380}})
- const errors=[]
+ const errors=[],requests=[],finished=[]
+ for(const [event,paths] of [['request',requests],['requestfinished',finished]]){
+ page.on(event,r=>{
+ const path=new URL(r.url()).pathname
+ if(path.startsWith('/models/'))paths.push(path)
+ })
+ }
+ const maps=folders=>folders.flatMap(folder=>['albedo_delit','normal','orm'].map(name=>'/models/hypbr/'+folder+'/'+name+'.webp'))
+ const houseAssets=['/models/nightstand-baked.glb','/models/fridge.glb',...maps(['american_walnut_floor','waffle_cotton_linen','brushed_anodized_plate'])]
+ const cityMaps=maps(['red_sandstone_ashlar','sandstone_flagstone_patio','cushion_moss','brushed_satin_brass'])
+ const cityAssets=paths=>paths.filter(p=>p.startsWith('/models/city/')||cityMaps.includes(p))
+ const cityLoaded=()=>page.waitForEvent('requestfinished',()=>cityAssets(finished).length===10+cityMaps.length)
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  page.on('pageerror',e=>errors.push(e.message))
  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
@@ -61,7 +72,20 @@ try{
  await page.waitForSelector('#card:not([open])',{state:'attached'})
  }
 
- await page.goto(url)
+ let held
+ await page.route('**/american_walnut_floor/orm.webp',route=>{held=route},{times:1})
+ await page.goto(url,{waitUntil:'domcontentloaded'})
+ await page.waitForSelector('#cover #loadbar > i')
+ const pct=await page.textContent('#loadpct')
+ assert.ok(parseInt(pct)>0&&parseInt(pct)<100&&await page.isDisabled('#enter'))
+ assert.match(await page.textContent('#enter'),/^正在点亮小屋… \d+%$/)
+ await held.continue()
+ await waitText('#enter','点击进入')
+ assert.ok(await page.isEnabled('#enter'))
+ assert.equal(await page.getAttribute('#loadbar','aria-valuenow'),'100')
+ assert.deepEqual(finished.slice().sort(),houseAssets.sort())
+ assert.deepEqual(cityAssets(requests),[])
+ console.log('PASS cover progress and eager house assets')
  await enter()
  assert.deepEqual(errors,[])
  console.log('PASS startup, Chrome '+browser.version())
@@ -127,7 +151,20 @@ try{
  await page.reload();await waitText('#enter','继续探索');await enter()
  await waitText('#progress b','5 / 5')
  await pose(-3.441,1.98,-3,-3.441,1.621,-1.58)
- await hint('接入');await press();await waitText('#progress b','0 / 4')
+ await hint('接入')
+ assert.deepEqual(cityAssets(requests),[])
+ await Promise.all([cityLoaded(),press()]);await waitText('#progress b','0 / 4')
+ await page.waitForFunction(()=>{
+ const maps=new Set()
+ world.city.traverse(o=>{if(o.material?.normalMap&&o.material.aoMap)maps.add(o.material.map)})
+ return maps.size===4&&world.city.children.find(o=>o.position.z===7&&o.isGroup).children[0].isGroup
+ })
+ const cityFiles=cityAssets(requests)
+ assert.equal(cityFiles.length,10+cityMaps.length)
+ assert.equal(new Set(cityFiles.filter(p=>p.endsWith('.glb'))).size,10)
+ assert.deepEqual(cityFiles.filter(p=>p.endsWith('.webp')).sort(),cityMaps.sort())
+ assert.deepEqual(cityAssets(finished).sort(),cityFiles.sort())
+ console.log('PASS lazy Lotus models and textures')
  assert.equal((await saved()).last,'city')
  await floor(-4.9,-2.5,0)
  for(let i=0;i<4;i++)await floor(-5.4-i*.94,-1.4,.2*(i+1))
@@ -162,6 +199,16 @@ try{
  await pose(0,1.65,-6.8,0,1.3,-8)
  await hint('最终空投')
  console.log('PASS pressure plate, remaining gifts and final drop')
+
+ requests.length=finished.length=0
+ await page.reload();await waitText('#enter','继续探索')
+ assert.deepEqual(cityAssets(requests),[])
+ await Promise.all([cityLoaded(),enter()]);await waitText('#progress b','4 / 4')
+ await page.evaluate(()=>document.querySelector('#returnCity').click())
+ await page.waitForLoadState('networkidle')
+ assert.deepEqual(cityAssets(requests).sort(),cityFiles)
+ assert.deepEqual(cityAssets(finished).sort(),cityFiles)
+ console.log('PASS city resume and repeat entry without duplicate requests')
 
  await page.click('#help')
  for(const index of [1,0]){
