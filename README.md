@@ -1,6 +1,8 @@
 ﻿# birthday-web
 
-双击 start.bat，用本机 Node 启动服务，访问 http://localhost:18763/ 。按 Ctrl+C 停止。不要直接双击 HTML。手机连接同一可信 Wi-Fi，将 localhost 换成电脑的局域网 IPv4 地址。服务共享当前目录，请勿公开到互联网。
+在线版（手机可直接打开）：https://21wyx.github.io/birthday-web/ （GitHub Pages，由 github.com/21wyx/birthday-web 的 main 分支发布）
+
+本地预览：双击 start.bat，用本机 Node 启动服务，访问 http://localhost:18763/ 。按 Ctrl+C 停止。不要直接双击 HTML。
 
 ## 操作与路线
 
