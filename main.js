@@ -8,7 +8,7 @@ import {GTAOPass} from './vendor/jsm/postprocessing/GTAOPass.js'
 import {UnrealBloomPass} from './vendor/jsm/postprocessing/UnrealBloomPass.js'
 import {OutputPass} from './vendor/jsm/postprocessing/OutputPass.js'
 import {CONFIG as C} from './config.js'
-import {scene,camera,home,city,root,setRoot,targets,walls,ticks,photos,paint,manager} from './world.js'
+import {scene,camera,home,city,root,setRoot,targets,walls,ticks,photos,paint,manager,skyDetail} from './world.js'
 import {house,houseQuality,opened} from './house.js'
 import {ruins,gifts,gate,cityQuality,loadCityModels} from './city.js'
 const $=s=>document.querySelector(s),hint=$('#hint'),modal=$('dialog'),stick=$('#stick'),toast=$('#toast')
@@ -57,7 +57,7 @@ class RoomAO extends GTAOPass{
  })
  }
 }
-const composer=new EffectComposer(renderer),bloom=new UnrealBloomPass(undefined,.48,.23,.8)
+const composer=new EffectComposer(renderer),bloom=new UnrealBloomPass(undefined,.4,.34,.94)
 const ao=new RoomAO(scene,camera)
 ao.updateGtaoMaterial({radius:.42,thickness:.35,samples:12})
 ao.updatePdMaterial({radius:5,samples:12})
@@ -65,7 +65,18 @@ ao.blendIntensity=.65
 composer.addPass(new RenderPass(scene,camera))
 composer.addPass(ao)
 composer.addPass(bloom)
-composer.addPass(new OutputPass())
+// Grade in the output pass, between ACES and sRGB conversion.
+const output=new OutputPass()
+output.material.fragmentShader=output.material.fragmentShader.replace('#ifdef SRGB_TRANSFER',`
+ vec3 c=gl_FragColor.rgb;
+ float y=dot(c,vec3(.2126,.7152,.0722));
+ c=mix(vec3(y),c,1.09);
+ c*=mix(vec3(.87,.97,1.12),vec3(1.04,1.,.96),smoothstep(.035,.65,y));
+ vec2 uv=vUv-.5;
+ float vignette=1.-.29*smoothstep(.055,.51,dot(uv,uv));
+ gl_FragColor.rgb=max(vec3(0.),c*vignette);
+ #ifdef SRGB_TRANSFER`)
+composer.addPass(output)
 function render(){
  if(level)composer.render()
  else renderer.render(scene,camera)
@@ -149,7 +160,7 @@ function travel(name){
  for(const room of Object.values(rooms))room.visible=room===root
  const {pos}=saved
  p.set(0,1.65,root===home?10:root===city?8.7:6.5)
- camera.rotation.set(root===home?.092:-.09,0,0,'YXZ')
+ camera.rotation.set(root===home?.064:root===city?.14:-.09,0,0,'YXZ')
  if(name===saved.last&&root!==gallery&&validPosition(pos)&&!blocked(pos.x,pos.z)){
  p.x=pos.x;p.z=pos.z;camera.rotation.y=pos.yaw
  }
@@ -162,7 +173,7 @@ function travel(name){
 const wallLights=house(memory,()=>travel('city'),memories)
 ruins(card,saved,save,cityEnv);chapters(memory)
 city.visible=gallery.visible=false
-p.set(0,1.65,11);camera.rotation.set(.092,0,0,'YXZ')
+p.set(0,1.65,11);camera.rotation.set(.064,0,0,'YXZ')
 function use(){
  if(!current||modal.open||!active||settings.open)return
  if(current.label===C.open)showObjective(true)
@@ -315,7 +326,8 @@ function frame(now){
 }
 for(const id of ['portrait','reset','cancel','confirm','back','returnCity','visit','envelope','skip'])$('#'+id).textContent=C[id]
 const guide=$('#guide')
-guide.textContent=$('#settings p').textContent=mobile?C.fingers:C.guide
+$('#settings p').textContent=mobile?C.fingers:C.guide
+guide.textContent=mobile?C.fingers:C.guide.replaceAll('\n','　·　')
 guide.onclick=()=>guide.hidden=true
 $('#settings p+p').textContent=C.instructions
 $('#heading').textContent=$('#help').ariaLabel=C.help
@@ -396,8 +408,9 @@ quality.onchange=()=>{
  applyQuality()
 }
 function applyQuality(){
+ skyDetail.value=level>0
  ao.enabled=level>0
- bloom.strength=level===2?.48:.35
+ bloom.strength=level===2?.38:.28
  renderer.shadowMap.enabled=level>0;houseQuality(level);cityQuality(level);density(level);resize()
 }
 applyQuality()

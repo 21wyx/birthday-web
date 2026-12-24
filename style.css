@@ -21,6 +21,10 @@ body{--top:max(16px,env(safe-area-inset-top));--right:max(14px,env(safe-area-ins
 #cover{position:fixed;inset:0;z-index:3;display:grid;place-items:end center;text-align:center;background:linear-gradient(#08122b22,#09133133 35%,#07132ce8 91%);opacity:0;pointer-events:none;transition:opacity .38s}
 .waiting #cover{opacity:1;pointer-events:auto}
 .waiting main{visibility:hidden}
+@media(pointer:fine) and (min-width:900px){
+ #cover{transition-duration:.19s}
+ main #guide{top:var(--top);white-space:normal;line-height:1.5;padding:0 18px;border-radius:24px}
+}
 #cover>div{margin-bottom:max(8vh,env(safe-area-inset-bottom));animation:appear .36s}
 #edition{letter-spacing:.48em;color:#ffdda0;font:600 14px serif}
 #edition:before,#edition:after{content:'';display:inline-block;width:36px;height:1px;background:#ffdc96;vertical-align:middle;margin:0 15px}
@@ -77,6 +81,10 @@ strong{display:block;text-align:right}
 @media(max-height:500px){#cover>div{margin-bottom:4vh}h1{margin:4px 0}#enter{margin-top:8px}}
 @media(prefers-reduced-motion:no-preference){
 main>*:not([hidden]),dialog button,#entryGate{animation:appear .26s}
+@media(pointer:fine) and (min-width:900px){
+ .waiting main #hint{animation:none}
+ body:not(.waiting) main #hint{animation:appear .18s .19s backwards}
+}
 #saveBox,#gateStatus{transition:opacity .18s,display .18s allow-discrete}
 #saveBox[hidden],#gateStatus:empty{opacity:0}
 @starting-style{#saveBox:not([hidden]),#gateStatus:not(:empty){opacity:0}}

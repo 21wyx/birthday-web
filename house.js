@@ -3,7 +3,7 @@ import {GLTFLoader} from './vendor/jsm/loaders/GLTFLoader.js'
 import {RoundedBoxGeometry} from './vendor/jsm/geometries/RoundedBoxGeometry.js'
 import {CONFIG as C} from './config.js'
 import {play} from './audio.js'
-import {home,camera,box,orb,cyl,mesh,group,block,target,ticks,pi,paint,finish,applyPBR,bake,photos,manager,mountains} from './world.js'
+import {home,camera,box,orb,cyl,mesh,group,block,target,ticks,pi,paint,finish,applyPBR,bake,photos,manager,sky} from './world.js'
 
 export let opened=false
 const rand=T.MathUtils.seededRandom
@@ -125,12 +125,31 @@ const prints=paint(512,512,a=>{
  a.fillStyle=k%4?'#88c3db69':'#ffe09c99';a.fillRect(rand()*256,120+rand()*50,rand()*18,1.4)
  }
  a.fillStyle='#192440'
- if(i===1||i===2){
- for(let j=0;j<(i===1?4:3);j++){
- const y=113-16*j,b=32-j*4
- a.fillRect(64-b*.6,y-15,b*1.2,19)
- a.beginPath();a.moveTo(64-b,y-15);a.lineTo(64,y-29);a.lineTo(64+b,y-15);a.fill()
+ if(i===0){
+ // Cable stays and two bridge pylons over the Xiang River.
+ for(const x of [54,163]){
+ a.fillRect(x-4,43,8,79)
+ for(let j=-4;j<=4;j++){
+ a.strokeStyle='#32263d';a.lineWidth=2
+ a.beginPath();a.moveTo(x,45);a.lineTo(x+14*j,108);a.stroke()
  }
+ }
+ a.fillRect(0,106,256,7)
+ }else if(i===1||i===2){
+ const cx=i===1?63:158
+ for(let j=0;j<(i===1?5:3);j++){
+ const y=119-(i===1?15:23)*j,b=i===1?30-3*j:67-12*j
+ a.fillStyle='#271f36';a.fillRect(cx-b*.62,y-19,b*1.24,21)
+ a.beginPath();a.moveTo(cx-b,y-22);a.quadraticCurveTo(cx-b*.6,y-14,cx,y-37)
+ a.quadraticCurveTo(cx+b*.6,y-14,cx+b,y-22);a.lineTo(cx+b*.72,y-12);a.lineTo(cx-b*.72,y-12);a.fill()
+ a.fillStyle='#ffc06e'
+ for(let x=-b*.5;x<b*.51;x+=9)a.fillRect(cx+x,y-10,4,6)
+ }
+ }else if(i===3){
+ a.fillRect(0,91,256,30);a.fillRect(89,60,74,38)
+ for(let x=0;x<256;x+=18)a.fillRect(x,81,11,14)
+ a.beginPath();a.moveTo(71,62);a.lineTo(126,35);a.lineTo(181,62);a.fill()
+ a.fillStyle='#fca974';a.beginPath();a.arc(126,115,13,pi,2*pi);a.fill();a.fillRect(113,114,26,7)
  }else if(i===4){
  a.beginPath();a.moveTo(103,123);a.lineTo(150,123);a.lineTo(139,132);a.lineTo(112,132);a.fill()
  a.fillStyle='#fff5ce';a.beginPath();a.moveTo(126,80);a.lineTo(126,119);a.lineTo(151,119);a.fill()
@@ -154,26 +173,9 @@ function print(i,x,y,z,w,parent=home){
 }
 
 function night(){
- const dome=new T.Mesh(new T.SphereGeometry(97,48,36),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,
- vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying vec3 dir;
- void main(){
- vec3 v=normalize(dir);
- float h=smoothstep(-.08,.66,v.y);
- vec3 c=mix(vec3(.119,.082,.213),vec3(.0015,.004,.026),pow(h,.39));
- c+=vec3(.001,.019,.084)*exp(-abs(v.y-.22)*5.);
- float r=length((v.xy/(-min(v.z,-.001))-vec2(.61,.625)));
- c+=vec3(.34,.6,1.)*(.24*exp(-r*5.)+.55*exp(-r*17.));
- c=mix(c,vec3(1.,.945,.77),1.-smoothstep(.055,.056,r));
- gl_FragColor=vec4(c,1.);
- #include <colorspace_fragment>
- }`
- }))
- home.add(dome)
- mountains(home,true)
- home.add(new T.HemisphereLight(0xb5cbff,0xedafaa,.88))
- moonlight=new T.DirectionalLight(0x86baff,1.62)
+ sky(home,true)
+ home.add(new T.HemisphereLight(0x92b9ff,0xb08198,.68))
+ moonlight=new T.DirectionalLight(0x79baff,1.94)
  moonlight.position.set(7,12,5);moonlight.castShadow=true
  const shadow=moonlight.shadow
  Object.assign(shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:.1,far:36})
@@ -187,8 +189,9 @@ function night(){
  pts.push(71*Math.cos(a)*Math.cos(b),71*Math.sin(b),71*Math.sin(a)*Math.cos(b))
  }
  const stars=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)),
- new T.PointsMaterial({size:[.118,.237,.112][i],color:[0x91abda,0xffedcc,0x84bbff][i],sizeAttenuation:true,toneMapped:false}))
+ new T.PointsMaterial({size:[.2,.54,.28][i],map:soft,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:[0x91abda,0xffedcc,0x84bbff][i]}))
  home.add(stars);starLayers.push(stars)
+ if(i)ticks.push(t=>stars.material.opacity=.72+.27*Math.sin(t*(1+i*.28)+i*3))
  }
  for(let i=0;i<138;i++){
  const a=i*2.4,r=30+rand()*19,h=2+rand()*7
@@ -216,7 +219,7 @@ function night(){
  ticks.push(t=>{
  const f=(i*.618+t*.116)%1
  p.position.set(-f*f*1.8+.12*Math.sin(8*f+t),f*3,.24*Math.cos(i+f*4))
- p.scale.setScalar(.45+1.38*f);p.material.opacity=.24*(1-f)
+ p.scale.setScalar(.45+1.38*f);p.material.opacity=.14*(1-f)
  })
  }
 }
@@ -251,7 +254,7 @@ function lantern(x,y,z,s){
  }
  cyl(x,y+.24*s,z,.19*s,.116*s,iron,8,.26)
  orb(x,y+.32*s,z,.07*s,.08*s,.07*s,gold)
- glow(x,y,z+.12*s,1.32*s,.58)
+ glow(x,y,z+.12*s,1.11*s,.48)
 }
 function garden(){
  box(0,-.12,0,96,.2,96,finish('grass',0x416455))
@@ -275,7 +278,7 @@ function garden(){
  for(const z of [2.4,6.95,9.6]){
  const x=s*1.32
  box(x,.27,z,.19,.57,.19,walnut);box(x,.55,z,.29,.07,.29,oak)
- lantern(x,.72,z,.83);pool(x,.058,z,2.48,2.64,0xff922e,.47)
+ lantern(x,.72,z,.83);pool(x,.058,z,3.5,3.24,0xff8725,.64)
  }
  for(let i=0;i<95;i++){
  const x=s*(1.32+rand()*5.1),z=.45+rand()*10
@@ -288,7 +291,7 @@ function garden(){
  }
  for(let i=0;i<20;i++){
  const x=s*(1.12+rand()*5.4),z=rand()*9,y=.42+rand()*.7
- const p=glow(x,y,z,.14,.95,0xffdf68,extras)
+ const p=glow(x,y,z,.075,.95,0xffec8b,extras)
  ticks.push(t=>p.position.y=y+.12*Math.sin(t*1.16+i))
  }
  }
@@ -333,7 +336,7 @@ function garden(){
 
 function windowFrame(x,z,angle){
  const frame=group(x,1.99,z);frame.rotation.y=angle
- const glass=new T.Mesh(plane,new T.MeshBasicMaterial({color:angle?0x82bbff:0xffc66f,opacity:angle?.22:.17,transparent:true,side:T.DoubleSide,depthWrite:false}))
+ const glass=new T.Mesh(plane,new T.MeshBasicMaterial({color:angle?0x82bbff:0xffc66f,opacity:angle?.12:.25,transparent:true,side:T.DoubleSide,depthWrite:false}))
  glass.scale.set(2.24,1.68,1);frame.add(glass)
  for(const s of [-1,1]){
  box(s*1.13,0,0,.125,1.9,.34,walnut,frame)
@@ -353,6 +356,9 @@ function windowFrame(x,z,angle){
  if(angle)pot(-.36,-.874,-.185,.098,frame)
  beam([-1.32,1.03,-.22],[1.32,1.03,-.22],.027,gold,frame)
  if(!angle){
+ const pane=new T.Mesh(plane,new T.MeshBasicMaterial({map:soft,color:0xff932d,transparent:true,opacity:.82,depthWrite:false,blending:T.AdditiveBlending}))
+ pane.position.z=.025;pane.scale.set(2.24,1.68,1);frame.add(pane)
+ pool(x,.019,1.09,3.9,3.2,0xff912f,.3)
  box(0,-.835,.299,2.07,.27,.32,pine,frame)
  box(0,-.71,.31,2.16,.045,.36,oak,frame)
  for(let j=0;j<12;j++)plant(j*.17-.94,-.7,.32,.16+rand()*.13,j%2===0,frame)
@@ -399,12 +405,12 @@ function cottage(){
  if(i)beam([s*(x-.399),5.58-(x-.399)*.41-.15*Math.abs(Math.sin((x-.399)*1.69)),.975],[s*x,y,.975],.012,iron)
  box(s*x,y-.04,.975,.033,.095,.035,iron)
  orb(s*x,y-.115,.975,.082,.118,.082,honey)
- glow(s*x,y-.115,1,.49,.62)
+ glow(s*x,y-.115,1,.38,.57)
  }
  box(s*1.355,2.25,.16,.17,.56,.16,iron)
  beam([s*1.355,2.56,.16],[s*1.355,2.56,.441],.028,iron)
  lantern(s*1.355,2.27,.436,1.07)
- light(s*1.355,2.26,.68,0xffad5a,2.15,3.65)
+ light(s*1.355,2.26,.68,0xffa04c,2.85,3.95)
  pot(s*1.79,.01,1.15,.305)
  block(s*1.79,1.15,.57,.57);block(s,0,.21,.42)
  for(let j=0;j<5;j++){
@@ -416,10 +422,10 @@ function cottage(){
  box(0,3.55,.18,10.51,.19,.26,trim)
  box(0,5.89,-4,.23,.16,9.56,walnut)
  cyl(0,4.46,.168,.663,.174,walnut,40).rotation.x=pi/2
- cyl(0,4.46,.265,.548,.047,lit(0xffbb65),40).rotation.x=pi/2
+ cyl(0,4.46,.265,.548,.047,lit(0xffce76),40).rotation.x=pi/2
  hoop(0,4.46,.299,.549,.035,gold)
  for(let j=0;j<4;j++)box(0,4.46,.302,.038,1.1,.057,walnut).rotation.z=j*pi/4
- glow(0,4.46,.39,2.53,.52)
+ glow(0,4.46,.39,2.66,.72)
  for(let j=0;j<10;j++)box(-3.42,4.08+j*.193,-1.55,.713,.185,.72,finish('stone',j%2?0xb15d48:0x964837))
  box(-3.42,5.94,-1.55,.88,.15,.87,trim)
  box(0,2.99,0,2,1.21,.22,ivory)
@@ -511,9 +517,9 @@ function pendant(x,y,z,r,flared=false){
  cyl(x,3.513,z,.103,.024,gold,24)
  }else cyl(x,y+.09,z,r,.23,pine,24,.34)
  cyl(x,y-.027,z,r+.006,.029,gold,24)
- cyl(x,y-.045,z,r*.93,.016,honey,24)
+ cyl(x,y-.045,z,r*.93,.016,flared?lit(0xffbe68):honey,24)
  orb(x,y-.077,z,.164,.151,.164,honey);glow(x,y-.151,z,1.04,.4)
- light(x,y-.21,z,0xffbd78,6.45,5.75)
+ light(x,y-.21,z,0xffbd78,flared?2.2:6.45,5.75)
 }
 const latte=paint(128,128,a=>{
  a.fillStyle='#924626';a.fillRect(0,0,128,128)
@@ -558,7 +564,7 @@ function living(memory,bonus){
  for(let j=0;j<40;j++)box(-4.79+j*.245,.851,-7.892,.24,.883,.056,pine)
  for(const x of [-4.81,-2.18,2.07,4.81])box(x,2.39,-7.849,.119,2.17,.125,walnut)
  pendant(-.22,3.026,-4.74,.375,true)
- readingLight=new T.SpotLight(0xffce8f,3.1,5.2,.963,.76)
+ readingLight=new T.SpotLight(0xffda9e,8.9,5.2,.87,.84)
  readingLight.position.set(-.22,2.794,-4.74);readingLight.target.position.set(-.2,.34,-5.561)
  readingLight.castShadow=true;readingLight.shadow.mapSize.set(1024,1024)
  readingLight.shadow.normalBias=.013;readingLight.shadow.autoUpdate=false
@@ -613,7 +619,7 @@ function living(memory,bonus){
  })
  })
  glow(fx,1.988,-6.79,.95,.46)
- light(fx,1.888,-6.82,0xffae60,1.085,3.1)
+ light(fx,1.888,-6.82,0xffb15c,1.57,3.3)
  // The string follows a shallow catenary. A second strand lights up on completion.
  const sag=x=>2.939+.082*x*x
  for(let i=-12;i<=12;i++){
@@ -621,7 +627,7 @@ function living(memory,bonus){
  if(i>-12)beam([x-.166,sag(x-.166),-7.638],[x,sag(x),-7.638],.011,walnut)
  cyl(x,sag(x)-.05,-7.638,.015,.093,iron)
  orb(x,sag(x)-.119,-7.638,.061,.083,.061,honey)
- glow(x,sag(x)-.119,-7.612,.32,.62)
+ glow(x,sag(x)-.119,-7.612,.29,.78)
  if(i%2===0){
  if(i>-12)beam([x-.332,1.685+(x-.332)**2*.049,-7.644],[x,1.685+x*x*.049,-7.644],.007,walnut,bonus)
  cyl(x,1.66+x*x*.049,-7.644,.012,.074,iron,7,1,bonus)
@@ -630,7 +636,20 @@ function living(memory,bonus){
  }
  }
  bake(bonus)
- light(-.25,2.54,-6.852,0xffbd78,2.74,4)
+ // A stitched itinerary hangs just above the second strand of bulbs.
+ const route=paint(1024,128,a=>{
+ a.strokeStyle='#913f31';a.lineWidth=4;a.setLineDash([9,8]);a.beginPath()
+ for(let x=42;x<=982;x+=4)a.lineTo(x,76-42*((x-512)/470)**2+7*Math.sin((x-42)*pi/117.5))
+ a.stroke()
+ for(let j=-2;j<=2;j++){
+ const x=512+235*j,y=76-10.5*j*j
+ a.fillStyle='#973d30';a.beginPath();a.arc(x,y,13,0,2*pi);a.fill()
+ a.fillStyle='#ffdc88';a.beginPath();a.arc(x-2,y-2,7,0,2*pi);a.fill()
+ }
+ })
+ const thread=new T.Mesh(plane,new T.MeshBasicMaterial({map:route,transparent:true,depthWrite:false}))
+ thread.position.set(0,1.84,-7.909);thread.scale.set(3.33,.415,1);home.add(thread)
+ light(-.25,2.54,-6.852,0xffaf68,1.62,3.6)
  C.cities.forEach(({name,ticket},i)=>{
  const x=(i-2)*.764,y=sag(x)-.628
  const polaroid=group(x,y,-7.665);polaroid.rotation.z=[.118,-.083,.035,.093,-.106][i]
@@ -639,6 +658,7 @@ function living(memory,bonus){
  label(name,0,-.234,.017,.306,.123,'#ffeace','#603931',polaroid)
  beam([x,sag(x),-7.655],[x,y+.311,-7.655],.009,oak)
  box(0,.349,.04,.053,.178,.047,oak,polaroid).rotation.z=.07
+ box(i%2?.242:-.242,.295,.02,.174,.057,.003,cloth([0xd77456,0x669b91,0xe9a94e][i%3]),polaroid).rotation.z=i%2?-.57:.57
  target(x,y,-7.639,C.view+name,()=>memory(i,name))
  const sx=-4.447+i*.487
  const card=group(sx,1.664,-7.417);card.rotation.x=-.166
@@ -808,7 +828,32 @@ function bedroom(){
  box(0,0,0,1.268,.899,.067,walnut,wall)
  box(0,0,.041,1.158,.796,.021,paper,wall)
  print(4,0,0,.061,1.036,wall)
- light(4.511,2.215,-6.208,0x72adff,2.02,3.631)
+ light(4.511,2.215,-6.208,0x629fff,4.15,5.3)
+ // Feather the light from the side window across the foot of the bed.
+ const shafts=paint(256,128,a=>{
+ const fade=a.createLinearGradient(0,0,256,0)
+ fade.addColorStop(0,'#ffffff00');fade.addColorStop(.84,'#ffffffcc');fade.addColorStop(1,'#ffffff00')
+ a.fillStyle=fade;a.fillRect(0,0,256,128)
+ const bars=a.createLinearGradient(0,0,0,128)
+ for(const [v,alpha] of [[0,0],[.23,.6],[.3,.1],[.39,.85],[.59,.46],[.65,.1],[.73,.72],[1,0]])
+ bars.addColorStop(v,'rgba(255,255,255,'+alpha+')')
+ a.globalCompositeOperation='destination-in';a.fillStyle=bars;a.fillRect(0,0,256,128)
+ })
+ const ray=new T.Mesh(plane,new T.MeshBasicMaterial({map:shafts,color:0x699eff,opacity:.26,
+ blending:T.AdditiveBlending,depthWrite:false,transparent:true,side:T.DoubleSide}))
+ ray.position.set(3.14,1.7,-6.14);ray.scale.set(3.85,1.31,1);ray.rotation.z=.39;extras.add(ray)
+ const motes=[]
+ for(let i=0;i<96;i++){
+ const x=1.1+3.68*Math.random()
+ motes.push(x,.12+x*.44+Math.random()*.62,-6.6+Math.random()*1.45)
+ }
+ const dust=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(motes,3)),
+ new T.PointsMaterial({map:soft,color:0xb7ddff,size:.024,opacity:.65,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+ extras.add(dust)
+ ticks.push(t=>{
+ dust.visible=t>0
+ if(home.visible&&extras.visible)dust.position.set(.084*Math.sin(.47*t),.076*Math.sin(.68*t),0)
+ })
  const frame=group(4.774,1.266,-6.21);frame.rotation.y=-pi/2
  box(0,0,0,.419,.329,.049,walnut,frame);print(1,0,0,.029,.354,frame)
  const coat=group(4.721,2.27,-4.532);coat.rotation.y=-pi/2

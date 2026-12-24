@@ -48,49 +48,72 @@ export function lamp(x,y,z,size=1,power=0,parent=root){
  if(power){const l=new T.PointLight(0xffaa51,power,6);parent.add(l);l.position.copy(s.position)}
  return s
 }
-// Two concentric ridgelines. The lighter foothills fade into the horizon haze.
-export function mountains(parent,night){
- for(let layer=0;layer<2;layer++){
- const radius=64-layer*13
- const ridge=new T.CylinderGeometry(radius,radius,1,160,1,true)
+// Tiled noise keeps the cloud banks continuous across the back of the dome.
+const pixels=new Uint8Array(256*256)
+for(let i=0;i<pixels.length;i++)pixels[i]=Math.random()*256
+const noise=new T.DataTexture(pixels,256,256,T.RedFormat)
+noise.minFilter=noise.magFilter=T.LinearFilter
+noise.wrapS=noise.wrapT=T.RepeatWrapping
+noise.needsUpdate=true
+export const skyDetail={value:true}
+export function sky(parent,night){
+ const dome=new T.Mesh(new T.SphereGeometry(97,48,32),new T.ShaderMaterial({
+ side:T.BackSide,depthWrite:false,uniforms:{noiseMap:{value:noise},night:{value:night},detail:skyDetail},
+ vertexShader:`varying vec3 dir;
+ void main(){
+ dir=position-cameraPosition;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`varying vec3 dir;
+ uniform sampler2D noiseMap;
+ uniform bool night,detail;
+ float cloud(vec2 p){
+ return dot(vec4(texture2D(noiseMap,p).r,texture2D(noiseMap,2.1*p).r,
+ texture2D(noiseMap,4.3*p).r,texture2D(noiseMap,9.1*p).r),vec4(.47,.29,.16,.08));
+ }
+ void main(){
+ vec3 v=normalize(dir);
+ vec3 source=normalize(night?vec3(.54,.48,-1.):vec3(-.29,.466,-1.));
+ float r=length(v-source);
+ float h=smoothstep(.13,night?.56:.78,v.y);
+ vec3 c=night?mix(vec3(.124,.064,.24),vec3(.002,.006,.041),pow(h,.55))
+ :mix(vec3(1.3,.36,.112),vec3(.059,.071,.239),h);
+ c+=night?vec3(.0,.045,.166)*exp(-abs(v.y-.35)*9.):vec3(.38,.057,.09)*exp(-abs(v.y-.43)*9.);
+ vec3 tint=night?vec3(.32,.64,1.):vec3(1.,.49,.129);
+ c+=tint*((night?.26:1.45)*exp(-r*6.)+1.5*exp(-r*28.));
+ vec2 uv=v.xz/(max(.06,v.y)+.09)*vec2(.023,.055);
+ float n=detail?cloud(uv):0.;
+ float bank=smoothstep(.52,.76,n)*smoothstep(.08,.29,v.y)*(1.-smoothstep(.52,.92,v.y));
+ vec3 clouds=night?vec3(.062,.11,.24):vec3(.32,.108,.184);
+ clouds+=tint*exp(-r*3.)*(.35+2.*(1.-smoothstep(.53,.69,n)));
+ // Keep the disk circular near the edge of a wide field of view.
+ vec3 eye=mat3(viewMatrix)*v,body=mat3(viewMatrix)*source;
+ float d=length(eye.xy/eye.z-body.xy/min(body.z,-.01));
+ float disc=night?.051:.071;
+ vec3 light=night?vec3(1.,1.09,1.15)*(detail?.49+cloud(v.xy*.71):1.):vec3(6.,3.7,1.6);
+ if(body.z<0.)c=mix(c,light,1.-smoothstep(disc-.001,disc+.001,d));
+ c=mix(c,clouds,bank*(night?.36:.78));
+ gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`
+ }))
+ parent.add(dome)
+ for(let layer=0;layer<3;layer++){
+ const radius=64-layer*10
+ const ridge=new T.CylinderGeometry(radius,radius,1,320,1,true)
  const {position}=ridge.attributes,colors=[]
- const peak=new T.Color(night?[0x3b426f,0x252f55][layer]:[0xc5978a,0x976f71][layer])
- const haze=new T.Color(night?0x514367:0xffca93)
+ const peak=new T.Color((night?[0x4f5287,0x343970,0x192955]:[0xda787f,0x925675,0x493663])[layer])
+ const haze=new T.Color(night?0x545f98:0xffad74)
  for(let i=0;i<position.count;i++){
  const a=Math.atan2(position.getX(i),position.getZ(i))+layer*1.3
- const h=(night?.246:.354)-.081*layer+.075*Math.sin(5*a)+.037*Math.sin(13*a)+.019*Math.cos(37*a)
+ const h=(night?.33:.39)-.077*layer+.061*Math.sin(5*a)+.035*Math.sin(13*a)+.019*Math.cos(37*a)+.009*Math.sin(81*a)
  const top=position.getY(i)>0
  position.setY(i,top?radius*h:-2)
  colors.push(...(top?peak:haze).toArray())
  }
  ridge.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  parent.add(new T.Mesh(ridge,new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true})))
- }
-}
-export function sky(night){
- const t=paint(4,512,(a,w,h)=>{
- const g=a.createLinearGradient(0,0,0,h)
- ;(night?['#070e34','#153777','#79669b']:['#6298ae','#ffc486','#ffdfad']).forEach((c,i)=>g.addColorStop([0,.66,1][i],c))
- a.fillStyle=g;a.fillRect(0,0,w,h)
- })
- const dome=new T.Mesh(new T.SphereGeometry(90,40,32),new T.ShaderMaterial({
- side:T.BackSide,uniforms:{tex:{value:t}},vertexShader:'varying float v;void main(){v=position.y/90.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'uniform sampler2D tex;varying float v;void main(){gl_FragColor=texture2D(tex,vec2(.5,clamp(v*1.4+.11,0.,1.)));\n#include <colorspace_fragment>\n}'}))
- root.add(dome)
- root.add(new T.HemisphereLight(night?0xbad2ff:0xfff1d7,night?0xb17e91:0xd7a586,night?1.15:1.7))
- const sun=new T.DirectionalLight(night?0x99baff:0xffd28d,night?1.45:2.3);sun.position.set(night?-9:11,8,night?4:-8);root.add(sun)
- orb(night?13:30,night?20:22,night?-36:-22,night?3.5:8,night?3.5:8,night?3.5:8,'#fff5d5')
- if(!night){
- sun.castShadow=true
- Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:.1,far:40})
- sun.shadow.camera.updateProjectionMatrix()
- sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.025
- sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true
- }
- if(night){
- const pts=[]
- for(let i=0;i<1700;i++)pts.push(Math.random()*100-50,Math.random()*36,Math.random()*100-50)
- root.add(new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)),new T.PointsMaterial({size:.075,color:0xfff8de})))
  }
 }
 // Batch repeated static geometry by material.
@@ -218,7 +241,8 @@ export function finish(kind,color=0xffffff){
  a.putImageData(data,0,0)
  })
  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
- finishes.set(kind,{map,tile:tile[kind],roughness:kind==='oak'?.58:.9})
+ const relief={oak:.017,stone:.036,plaster:.014,slate:.044}[kind]
+ finishes.set(kind,{map,tile:tile[kind],roughness:kind==='oak'?.5:.9,relief})
  }
  return {...finishes.get(kind),color}
 }
@@ -268,6 +292,7 @@ export function bake(parent){
  if(values.length)geometry.setAttribute(name,new T.Float32BufferAttribute(values,name==='uv'?2:3))
  const options={vertexColors:true}
  if(f.map)options.map=f.map
+ if(f.relief)Object.assign(options,{bumpMap:f.map,bumpScale:f.relief,roughnessMap:f.map})
  const material=f.unlit?new T.MeshBasicMaterial({...options,toneMapped:false}):
  new T.MeshStandardMaterial({...options,roughness:f.roughness??.78,metalness:f.metalness??0})
  if(f.kind)applyPBR(material,f.kind)

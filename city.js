@@ -2,10 +2,10 @@ import * as T from 'three'
 import {GLTFLoader} from './vendor/jsm/loaders/GLTFLoader.js'
 import {play} from './audio.js'
 import {CONFIG as C} from './config.js'
-import {city,camera,root,setRoot,box,orb,cyl,mesh,group,block,tag,lamp,sky,target,ticks,pi,paint,finish,bake,manager,warmCity,mountains} from './world.js'
+import {city,camera,root,setRoot,box,orb,cyl,mesh,group,block,tag,lamp,sky,target,ticks,pi,paint,finish,bake,manager,warmCity} from './world.js'
 
 const stone=finish('sandstone'),trim=finish('sandstone',0xac776c),gold=finish('gold')
-const paving=finish('paving'),moss=finish('moss'),jade=finish('paving',0x438881)
+const paving=finish('paving',0xbeb4bd),moss=finish('moss'),jade=finish('paving',0x438881)
 const rand=T.MathUtils.seededRandom
 export const gifts=new Set()
 export let gate=false
@@ -48,13 +48,16 @@ export function loadCityModels(){
 // A cupped blade with a pointed tip, shared by all three whorls.
 function lotusGeometry(){
  const g=new T.BufferGeometry(),v=[],colors=[],index=[]
- for(let i=0;i<=10;i++)for(let j=0;j<=6;j++){
- const t=i/10,u=j/3-1,w=Math.sin(pi*t)**.76
- v.push(.36*u*w,.12*t+.46*t**3+.14*u*u*w,t)
- const c=new T.Color(0x9a1241).lerp(new T.Color(0xffc785),t**1.65).multiplyScalar(1-.66*u*u)
+ for(let i=0;i<=24;i++)for(let j=0;j<=16;j++){
+ const t=i/24,u=j/8-1,w=Math.sin(pi*t)**.72
+ v.push(.29*u*w,.17*t+.45*t**3+.07*u*u*w+.012*Math.cos(u*9)*w,t)
+ const c=new T.Color(0xa7084a).lerp(new T.Color(0xff5687),t).lerp(new T.Color(0xffdfb4),t**4)
+ c.multiplyScalar((.61+.39*Math.cos(2.2*u))*(1+.09*Math.cos(u*22)))
+ const rim=t**7+.46*Math.abs(u)**12*t
+ c.r+=rim*1.6;c.g+=rim*.72;c.b+=rim*.25
  colors.push(c.r,c.g,c.b)
- const a=i*7+j
- if(i&&j)index.push(a-8,a-1,a,a-8,a,a-7)
+ const a=i*17+j
+ if(i&&j)index.push(a-18,a-1,a,a-18,a,a-17)
  }
  g.setAttribute('position',new T.Float32BufferAttribute(v,3))
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
@@ -74,17 +77,21 @@ function pond(cityEnv){
  vec2 q=p.xz;
  float r=length(q),t=time*.85;
  float swell=sin(q.x*8.+sin(q.y*7.+t)+t)+cos(q.y*13.-t+q.x*5.);
- float ring=sin(29.*r-t*2.8+.65*swell);
- float wave=sin(46.*q.y+2.7*swell+ring+t);
- float fresnel=pow(1.-normalize(cameraPosition-p).y,3.);
- vec3 color=mix(vec3(.003,.052,.073),vec3(.017,.254,.234),.48+.12*swell+.095*ring);
- color+=vec3(.05,.1,.095)*smoothstep(.95,1.,wave)*smoothstep(-.2,.8,ring);
- float glint=exp(-4.*abs(q.x+.38*q.y+.22*swell))*smoothstep(.47,1.,wave);
- color+=vec3(1.,.65,.22)*(glint*1.5+.05)*(.55+fresnel);
- vec3 n=normalize(vec3(.033*swell,1.,.05*wave));
- vec3 reflected=reflect(normalize(p-cameraPosition),n);
- color=mix(color,textureCubeUV(skyMap,reflected,.22).rgb,.09+.45*fresnel);
- color*=smoothstep(.0,.95,r)*.72+.28;
+ float ring=sin(28.*r-t*2.8+.74*swell);
+ float wave=sin(54.*q.y+2.7*swell+ring+t);
+ vec3 view=normalize(p-cameraPosition);
+ float fresnel=pow(1.+view.y,3.);
+ vec3 color=mix(vec3(.002,.029,.057),vec3(.006,.215,.19),.48+.13*swell+.09*ring);
+ vec3 n=normalize(vec3(.038*swell,1.,.042*wave));
+ vec3 reflected=reflect(view,n);
+ color+=textureCubeUV(skyMap,reflected,.28).rgb*(.023+.09*fresnel)*vec3(.34,.76,.96);
+ // Intersect the reflected ray with the underside of the flower.
+ float d=length(q+reflected.xz*.52/max(.09,reflected.y)+.12*swell);
+ color=mix(color,vec3(.29,.016,.068),.68*(1.-smoothstep(.48,1.44,d)));
+ float glint=smoothstep(.65,1.,wave)*smoothstep(.1,.86,ring);
+ color+=vec3(1.,.48,.14)*glint*exp(-2.5*d);
+ color+=vec3(.24,.75,.67)*smoothstep(.86,1.,ring)*smoothstep(-.7,1.4,swell)*.17;
+ color+=vec3(.16,.36,.37)*smoothstep(.94,1.,wave)*smoothstep(.55,1.4,swell);
  color*=1.-.65*smoothstep(1.91,2.18,r);
  gl_FragColor=vec4(color,1.);
  #include <tonemapping_fragment>
@@ -96,10 +103,21 @@ function pond(cityEnv){
  surface.rotation.x=-pi/2;surface.position.y=.298;city.add(surface)
  ticks.push(t=>water.uniforms.time.value=t)
  const pad=new T.CircleGeometry(1,20,.18,2*pi-.36)
+ const veins=paint(128,128,a=>{
+ const g=a.createRadialGradient(64,64,0,64,64,64)
+ g.addColorStop(0,'#d6dc7c');g.addColorStop(.23,'#559c64')
+ g.addColorStop(.92,'#236753');g.addColorStop(1,'#95b55e')
+ a.fillStyle=g;a.fillRect(0,0,128,128)
+ a.strokeStyle='#e4ed8566'
+ for(let i=0;i<19;i++){
+ a.translate(64,64);a.rotate(2*pi/19);a.translate(-64,-64)
+ a.beginPath();a.moveTo(64,64);a.quadraticCurveTo(60,40,64,5);a.stroke()
+ }
+ })
  for(let i=0;i<19;i++){
  const a=i*2.4,r=1.31+.58*rand(),s=.13+.19*rand()
  const leaf=mesh(pad,Math.cos(a)*r,.307+i*.001,Math.sin(a)*r,s,s*.85,1,
- finish('moss',i%2?0x64ce92:0x8beaac))
+ {map:veins,color:i%2?0xafffd6:0xffeb9b})
  leaf.rotation.set(-pi/2,0,a)
  }
 }
@@ -107,12 +125,15 @@ function pond(cityEnv){
 export function ruins(card,saved,save,cityEnv){
  gate=saved.gate
  for(const id of saved.gifts)gifts.add(id)
- setRoot(city);sky(false)
- mountains(city,false)
- sun=city.children.find(o=>o.isDirectionalLight)
- sun.position.set(4,9,-10)
- sun.intensity=3.6
- city.children.find(o=>o.isHemisphereLight).intensity=1.23
+ setRoot(city);sky(city,false)
+ city.add(new T.HemisphereLight(0xb8bffc,0xd78987,1.04))
+ sun=new T.DirectionalLight(0xffbc75,3.9)
+ sun.position.set(-4,7,-11);city.add(sun)
+ sun.castShadow=true
+ Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:.1,far:40})
+ sun.shadow.camera.updateProjectionMatrix()
+ sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.025
+ sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true
  function model(name,x,y,z,parent=city,hinge){
  const g=group(x,y,z,parent)
  if(!slots.has(name))slots.set(name,[])
@@ -131,9 +152,7 @@ export function ruins(card,saved,save,cityEnv){
  m.position.set(x,y+.009,z);m.scale.set(w,d,1)
  }
  box(0,-.15,0,60,.3,60,paving)
- for(let i=-10;i<=10;i+=2){
- box(i,0,0,.014,.006,20,trim);box(0,0,i,20,.006,.014,trim)
- }
+
  function ivy(x,y,z,side=0){
  for(let j=-1;j<=1;j++){
  const n=3+Math.floor(rand()*8)
@@ -212,24 +231,24 @@ export function ruins(card,saved,save,cityEnv){
  block(0,0,4.35,4.35)
  pond(cityEnv)
  const petal=lotusGeometry(),bloom=new T.MeshStandardMaterial({
- vertexColors:true,side:T.DoubleSide,emissive:0xff4516,roughness:.62
+ vertexColors:true,side:T.DoubleSide,emissive:0xff1154,roughness:.39
  })
- ticks.push(t=>bloom.emissiveIntensity=.14+.045*Math.sin(t*2))
+ ticks.push(t=>bloom.emissiveIntensity=.11+.035*Math.sin(t*2))
  function flower(x,y,z,r,parent){
  const g=group(x,y,z,parent);g.scale.setScalar(r)
- for(const [n,angle,size] of [[12,.015,1],[9,.36,.84],[7,.79,.69]]){
+ for(const [n,angle,size] of [[10,-.045,1],[8,.28,.91],[6,.6,.78]]){
  for(let i=0;i<n;i++){
  const blade=new T.Mesh(petal,bloom)
- blade.rotation.set(-angle,i*2*pi/n+angle,0,'YXZ');blade.scale.setScalar(size)
+ blade.rotation.set(-angle,i*2*pi/n+angle,.075,'YXZ');blade.scale.setScalar(size)
  g.add(blade)
  }
  }
  cyl(0,.245,0,.19,.28,'#fff4a0',14,1.32,g)
- lamp(0,.49,0,1.65,0,g)
+ lamp(0,.77,0,1.74,0,g)
  }
- flower(0,.34,0,1.31,city)
- pondLight=new T.PointLight(0xffad64,1.2,4);pondLight.position.set(0,1.36,0);city.add(pondLight)
- const lights=[],glass=new T.MeshStandardMaterial({color:0xffbf54,emissive:0xff971d,emissiveIntensity:1.6})
+ flower(0,.345,0,1.51,city)
+ pondLight=new T.PointLight(0xffbb93,2.1,4);pondLight.position.set(0,1.89,0);city.add(pondLight)
+ const lights=[],glass=new T.MeshStandardMaterial({color:0xffbf54,emissive:0xff971d,emissiveIntensity:.87})
  for(const x of [-2,2])for(const z of [-2,2]){
  const base=model('lantern',x,0,z)
  cyl(0,.45,0,.29,.9,0x934f42,8,1,base)
@@ -238,7 +257,7 @@ export function ruins(card,saved,save,cityEnv){
  const globe=orb(0,0,0,.385,.455,.385,0xffbf54,g)
  globe.material=glass
  g.visible=gifts.has(lights.length)
- ticks.push(t=>halo.scale.setScalar(1.8+.17*Math.sin(t*2+x+z)))
+ ticks.push(t=>halo.scale.setScalar(1.15+.1*Math.sin(t*2+x+z)))
  lights.push(g)
  }
  const coords=[]
