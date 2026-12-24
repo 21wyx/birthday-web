@@ -34,7 +34,8 @@ try{
  })
  }
  const maps=folders=>folders.flatMap(folder=>['albedo_delit','normal','orm'].map(name=>'/models/hypbr/'+folder+'/'+name+'.webp'))
- const houseAssets=['/models/nightstand-baked.glb','/models/fridge.glb','/models/desk.glb','/models/sofa.glb',...maps(['american_walnut_floor','waffle_cotton_linen','brushed_anodized_plate'])]
+ const living=['sofa','blanket','pillow','coffee_table','vase','floor_lamp'].map(name=>'/models/living/'+name+'.glb')
+ const houseAssets=['/models/nightstand-baked.glb','/models/fridge.glb','/models/desk.glb',...living,...maps(['american_walnut_floor','waffle_cotton_linen','brushed_anodized_plate'])]
  const cityMaps=maps(['red_sandstone_ashlar','sandstone_flagstone_patio','cushion_moss','brushed_satin_brass'])
  const cityAssets=paths=>paths.filter(p=>p.startsWith('/models/city/')||cityMaps.includes(p))
  const cityLoaded=()=>page.waitForEvent('requestfinished',()=>cityAssets(finished).length===10+cityMaps.length)

@@ -36,9 +36,14 @@ function furniture(file,x,z,setup){
  }).catch(error=>console.warn(file,error))
 }
 function furnish(scene){
- const surfaces={oak,walnut,gold,sea:cloth(0x357477),teal:cloth(0x388889)}
- for(const part of scene.children)part.userData.finish=surfaces[part.material.name]
+ const surfaces={oak,walnut,gold}
+ scene.traverse(o=>{if(o.isMesh)o.userData.finish=surfaces[o.material.name]})
  bake(scene)
+}
+function upholstery(scene){
+ scene.traverse(o=>{
+ if(o.isMesh&&o.material.aoMap)applyPBR(o.material,'linen')
+ })
 }
 
 function light(x,y,z,color,power,range){
@@ -454,7 +459,9 @@ function cottage(){
  ticks.push((t,k)=>door.rotation.y+=(Number(opened)*1.57-door.rotation.y)*k)
 }
 
-const rugMap=paint(512,384,(a,w,h)=>{
+const rugMap=paint(1024,768,a=>{
+ const w=512,h=384
+ a.scale(2,2)
  a.fillStyle='#974536';a.fillRect(0,0,w,h)
  for(const [inset,color,line] of [[5,'#dc8b53',6],[13,'#472c36',5],[36,'#ffe4a0',3],[41,'#412b38',5],[50,'#ecaa5e',2]]){
  a.strokeStyle=color;a.lineWidth=line;a.strokeRect(inset,inset,w-inset*2,h-inset*2)
@@ -469,43 +476,80 @@ const rugMap=paint(512,384,(a,w,h)=>{
  for(let i=-3;i<=3;i++)for(let j=-2;j<=2;j++){
  const x=256+i*54,y=192+j*54
  diamond(x,y,25,'#ca6949');diamond(x,y,17,(i+j)%2?'#e99d5c':'#68363a');diamond(x,y,9,'#913734')
+ diamond(x,y,4,'#ffd78c')
+ for(const s of [-1,1])for(const t of [-1,1])diamond(x+18*s,y+18*t,4,'#efb46b')
  }
  for(const [r,c] of [[125,'#552f39'],[117,'#f7c374'],[109,'#21565a'],[92,'#387674'],[77,'#efa75a'],[69,'#8b3d37'],[48,'#e19250'],[29,'#592739']])diamond(256,192,r,c)
- for(let y=0;y<h;y+=3){a.fillStyle='#380e1a24';a.fillRect(0,y,w,1)}
+ for(const s of [-1,1])for(const t of [-1,1])for(let i=1;i<8;i++)diamond(256+s*12*i,192+t*12*(8-i),5,'#f8c679')
+ for(let i=0;i<8;i++)diamond(256+13*Math.cos(i*pi/4),192+13*Math.sin(i*pi/4),6,'#f8c679')
+ a.setLineDash([3,2]);a.strokeStyle='#efb274';a.lineWidth=1
+ a.strokeRect(9,9,w-18,h-18)
+ for(let y=0;y<h;y+=2){a.fillStyle='#380e1a26';a.fillRect(0,y,w,.7)}
+ for(let x=0;x<w;x+=2){a.fillStyle='#ffe6aa1c';a.fillRect(x,0,.65,h)}
 })
 function rug(x,z,w,d){
- decal(rugMap,x,.349,z,w,d,0,0,1,1,home,false).rotation.x=-pi/2
- for(const s of [-1,1])for(let j=0;j<65;j++)box(x+s*(w/2+.037),.343,z+d*(j/65-.49),.09,.011,.019,milk)
+ box(x,.338,z,w,.016,d,cloth(0x843c32))
+ const g=new T.PlaneGeometry(w,d,46,32).rotateX(-pi/2),p=g.attributes.position
+ for(let i=0;i<p.count;i++)p.setY(i,.002*Math.sin(p.getX(i)*12+p.getZ(i)*4)+.002*Math.cos(p.getZ(i)*17))
+ g.computeVertexNormals()
+ mesh(g,x,.351,z,1,1,1,{map:rugMap,color:0xffffff})
+ for(const s of [-1,1])for(let j=0;j<75;j++){
+ const l=.073+.016*Math.sin(j*3.7),v=z+d*((j+.5)/75-.5)
+ box(x+s*(w/2+l*.43),.34,v,l,.012,.016,milk).rotation.y=.12*Math.cos(j)
+ box(x+s*(w/2+.008),.345,v,.025,.015,.026,milk)
+ }
 }
-function pendant(x,y,z,r){
+function pendant(x,y,z,r,flared=false){
  cyl(x,3.57,z,.14,.1,iron)
  beam([x,3.59,z],[x,y+.25,z],.014,iron)
  cyl(x,y+.225,z,.094,.159,gold)
- cyl(x,y+.09,z,r,.23,pine,24,.34)
+ if(flared){
+ const profile=[[r,-.024],[r,.004],[.31,.033],[.217,.068],[.155,.135],[.125,.204],[.086,.225]]
+ mesh(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),36),x,y,z,1,1,1,pine)
+ for(const h of [.214,.279])cyl(x,y+h,z,.109,.014,gold,24)
+ for(let i=0;i<7;i++)cyl(x,y+.312+i*.032,z,.017,.013,walnut,8)
+ cyl(x,3.513,z,.103,.024,gold,24)
+ }else cyl(x,y+.09,z,r,.23,pine,24,.34)
  cyl(x,y-.027,z,r+.006,.029,gold,24)
  cyl(x,y-.045,z,r*.93,.016,honey,24)
  orb(x,y-.077,z,.164,.151,.164,honey);glow(x,y-.151,z,1.04,.4)
  light(x,y-.21,z,0xffbd78,6.45,5.75)
 }
-function shade(x,y,z,r){
- cyl(x,y,z,r,.327,lit(0xffcf83),24,.66)
- for(const s of [-1,1])cyl(x,y+s*.16,z,r*(s===1?.68:1.013),.021,gold,24)
- for(let i=0;i<14;i++){
- const a=i*pi/7
- beam([x+r*Math.sin(a),y-.158,z+r*Math.cos(a)],[x+r*.67*Math.sin(a),y+.158,z+r*.67*Math.cos(a)],.006,honey)
+const latte=paint(128,128,a=>{
+ a.fillStyle='#924626';a.fillRect(0,0,128,128)
+ a.strokeStyle='#ebac64';a.lineWidth=6;a.beginPath();a.arc(64,64,59,0,2*pi);a.stroke()
+ a.fillStyle='#ffdfa7'
+ for(let j=0;j<4;j++)for(const s of [-1,1]){
+ a.beginPath();a.ellipse(64+s*(16-2*j),43+12*j,19-3*j,8,-s*.52,0,2*pi);a.fill()
  }
- glow(x,y-.09,z+.16,.95,.46)
- light(x,y-.19,z+.13,0xffae60,1.085,3.1)
-}
+ a.fillRect(62,50,4,46)
+})
 function mug(x,y,z,c){
- cyl(x,y+.081,z,.069,.16,c,20,1.14)
- cyl(x,y+.162,z,.068,.004,walnut,20)
- hoop(x+.082,y+.09,z,.044,.012,c)
+ const glaze={color:c.color,roughness:.22}
+ const profile=[[.047,0],[.054,.003],[.054,.01],[.066,.018],[.072,.041],[.077,.15],[.079,.159],[.076,.164],[.07,.163],[.068,.154],[.066,.132]]
+ mesh(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),24),x,y,z,1,1,1,glaze)
+ hoop(x+.082,y+.088,z,.046,.012,glaze).scale.y=1.13
+ hoop(x,y+.146,z,.077,.0025,gold).rotation.x=pi/2
+ mesh(new T.CircleGeometry(.068,32),x,y+.145,z,1,1,1,{map:latte,color:0xffffff}).rotation.x=-pi/2
 }
 function book(x,y,z,w,c){
  box(x,y,z,w,.049,w*.71,paper)
  for(const s of [-1,1])box(x,y+s*.027,z,w+.013,.009,w*.75,c)
  box(x-w*.5,y,z,.012,.06,w*.75,c)
+}
+function album(x,y,z,w,c,angle){
+ const g=group(x,y,z);g.rotation.y=angle
+ for(const s of [-1,1])cushion(0,s*.027,0,w,.009,w*.75,.004,c,g)
+ for(let i=-1;i<=1;i++)box(.006,i*.016,0,w-.028,.015,w*.71,paper,g)
+ cyl(.015-w/2,0,0,.031,w*.75,c,12,1,g).rotation.x=pi/2
+ for(const s of [-1,1])cyl(.015-w/2,0,s*w*.25,.032,.012,gold,12,1,g).rotation.x=pi/2
+ for(const s of [-1,1]){
+ box(0,.032,s*w*.298,w*.842,.002,.004,gold,g)
+ box(s*w*.42,.032,0,.004,.002,w*.6,gold,g)
+ }
+ box(0,.033,0,.064,.003,.064,gold,g).rotation.y=pi/4
+ box(0,.035,0,.043,.002,.043,c,g).rotation.y=pi/4
+ box(.042,-.009,w*.387,.035,.004,.077,cloth(0xc74838),g)
 }
 function living(memory,bonus){
  const rust=cloth(0xce5741)
@@ -513,7 +557,7 @@ function living(memory,bonus){
  for(const y of [.41,1.31,3.44])box(0,y,-7.862,9.86,.115,.105,walnut)
  for(let j=0;j<40;j++)box(-4.79+j*.245,.851,-7.892,.24,.883,.056,pine)
  for(const x of [-4.81,-2.18,2.07,4.81])box(x,2.39,-7.849,.119,2.17,.125,walnut)
- pendant(-.22,3.026,-4.74,.375)
+ pendant(-.22,3.026,-4.74,.375,true)
  readingLight=new T.SpotLight(0xffce8f,3.1,5.2,.963,.76)
  readingLight.position.set(-.22,2.794,-4.74);readingLight.target.position.set(-.2,.34,-5.561)
  readingLight.castShadow=true;readingLight.shadow.mapSize.set(1024,1024)
@@ -522,46 +566,54 @@ function living(memory,bonus){
  rug(-.18,-5.51,3.92,2.76)
  block(-.15,-6.99,3.26,1.09)
  pool(-.15,.355,-6.83,4.31,1.93)
- furniture('sofa',-.15,-6.99,furnish)
+ furniture('living/sofa',-.15,-6.99,upholstery)
+ furniture('living/blanket',.58,-6.99,upholstery)
+ furniture('living/pillow',0,0,scene=>{
+ const source=scene.children[0]
+ source.removeFromParent()
  for(const [x,y,c,a] of [[-1.23,1.055,0xfab259,.24],[-.84,1.035,0xe76851,-.19],[.985,1.055,0xffd69e,-.28]]){
- const pillow=group(x,y,-6.957);pillow.rotation.set(-.225,.14,a)
- mesh(puff,0,0,0,.51,.49,.233,cloth(c),pillow)
- for(let i=-1;i<=1;i++)box(i*.105,0,.116,.061,.061,.006,i?milk:rust,pillow).rotation.z=.785
+ const pillow=source.clone()
+ pillow.position.set(x,y-.33,-6.957);pillow.rotation.set(-.225,x<0?.39:.14,a)
+ if(x<0)pillow.scale.x=.88
+ pillow.traverse(o=>{
+ if(!o.isMesh||o.material.name!=='pillow')return
+ o.material=o.material.clone();o.material.color.set(c)
+ applyPBR(o.material,'linen')
+ })
+ scene.add(pillow)
  }
- const throwFold=(u,v)=>{
- const drop=Math.max(0,v-.15),wave=.012*Math.cos(38*u+2*v)+.005*Math.sin(65*u-v)
- return [u,.83+wave-drop+Math.min(.06,drop)*.64,-6.55+v-drop+.126*Math.tanh(drop*15)+wave]
- }
- drape(.58,0,0,.64,1.1,rust,throwFold)
- for(const v of [.467,.502])drape(.58,0,.004,.64,.014,milk,(u,t)=>throwFold(u,v+t))
- for(let j=0;j<14;j++){
- const [u,y,z]=throwFold((j-6.5)*.046,.55)
- cyl(.58+u,y-.033,z,.009,.075,milk,6)
- }
+ })
  block(-.2,-5.109,1.68,.834)
  pool(-.2,.359,-5.109,2.77,1.652)
  for(const s of [-1,1])for(const t of [-1,1])pool(-.2+s*.696,.361,-5.109+t*.346,.52,.36)
- for(const s of [-1,1])for(const t of [-1,1])beam([-.2+s*.696,.353,-5.109+t*.346],[-.2+s*.602,.748,-5.109+t*.273],.052,walnut)
- cushion(-.2,.771,-5.109,1.72,.092,.83,.045,oak)
+ furniture('living/coffee_table',-.2,-5.109,furnish)
  mug(-.722,.817,-5.165,ivory);mug(-.33,.817,-4.987,pine)
- book(.276,.85,-5.16,.439,walnut);book(.236,.915,-5.15,.353,pine)
- const glaze={color:0x77c2be,roughness:.19}
- const profile=[[.065,0],[.1,.048],[.11,.105],[.104,.163],[.054,.234],[.044,.265],[.045,.305]]
- mesh(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),24),-.16,.817,-5.323,1,1,1,glaze)
- cyl(-.16,1.122,-5.323,.05,.014,gold,20)
+ album(.276,.85,-5.16,.439,walnut,-.06);album(.236,.916,-5.15,.353,pine,.12)
+ furniture('living/vase',-.16,-5.323,scene=>{scene.position.y=.817})
  for(const s of [-1,0,1]){
  const x=-.16+s*.105,y=1.425-.066*Math.abs(s)
  beam([-.16,1.112,-5.323],[x,y,-5.323],.005,pine)
- for(let j=0;j<5;j++)orb(x+.035*Math.cos(j*1.257),y+.035*Math.sin(j*1.257),-5.323,.056,.059,.042,s?milk:rust)
+ for(let j=0;j<7;j++){
+ const a=j*2*pi/7+s*.45
+ orb(x+.04*Math.cos(a),y+.04*Math.sin(a),-5.323,.078,.041,.034,s?milk:rust).rotation.z=a
+ }
+ if(s)orb(-.16+s*.082,1.227,-5.323,.126,.044,.046,pine).rotation.z=s*.56
  orb(x,y,-5.3,.043,.043,.032,gold)
  }
  pool(-.722,.824,-5.165,.381,.289);pool(-.33,.824,-4.987,.33,.281)
+ pool(-.16,.82,-5.323,.35,.304)
  pool(.274,.823,-5.16,.886,.582)
  const fx=1.883
  pool(fx,.343,-6.95,.951,.754)
- cyl(fx,.383,-6.95,.226,.088,iron,24)
- cyl(fx,1.209,-6.95,.021,1.685,gold)
- shade(fx,2.078,-6.95,.281)
+ furniture('living/floor_lamp',fx,-6.95,scene=>{
+ scene.traverse(o=>{
+ if(!o.isMesh||o.material.name!=='linenShade')return
+ Object.assign(o.material,{transparent:true,opacity:.93,emissiveIntensity:.48})
+ o.material.emissive.set(0xffb653)
+ })
+ })
+ glow(fx,1.988,-6.79,.95,.46)
+ light(fx,1.888,-6.82,0xffae60,1.085,3.1)
  // The string follows a shallow catenary. A second strand lights up on completion.
  const sag=x=>2.939+.082*x*x
  for(let i=-12;i<=12;i++){
@@ -599,12 +651,35 @@ function living(memory,bonus){
  for(const x of [-4.761,-2.178])box(x,1.376,-7.61,.088,2.085,.58,walnut)
  for(const y of [.418,.915,1.405,1.975,2.448])box(-3.47,y,-7.625,2.68,.066,.61,oak)
  const covers=[0xd56643,0x33535e,0x61847b,0xa73839,0xf0ac52,0xe6c8a2,0x456088]
- for(const y of [.46,.951,2.01])for(let j=0;j<22;j++){
- const x=-4.627+j*.108,h=.257+rand()*.151
+ for(const y of [.451,.948,2.008]){
+ let x=-4.69
+ for(let j=0;j<22;j++){
+ const h=.257+rand()*.151
  if(y>2&&j>12)continue
- box(x,y+h/2,-7.615,.096,h,.395,cloth(covers[Math.floor(rand()*7)]))
- for(const dy of [.047,h-.054])box(x,y+dy,-7.413,.083,.018,.014,gold)
+ const w=[.086,.117,.069,.092,.105][j%5],lean=j%7===5?-.223:0
+ const volume=group(x+w/2,y-lean*w/2,-7.612+.024*Math.sin(j*5))
+ volume.rotation.z=lean
+ const cover=cloth(covers[Math.floor(rand()*7)])
+ box(0,h/2,0,w,h,.352,cover,volume)
+ cyl(0,h/2,.176,w/2,h,cover,12,1,volume).scale.z=.023
+ for(const dy of [.043,h-.045,h-.065])box(0,dy,.198,w*.74,.009,.005,gold,volume)
+ if(j%3!==1)box(0,h*.55,.199,.027,.027,.005,j%2?gold:paper,volume).rotation.z=.785
+ x+=w+.007-lean*h
  }
+ }
+ // Brass mantel clock in the open bay above the tickets.
+ const clock=group(-2.685,2.2,-7.53)
+ cushion(0,-.166,0,.362,.052,.209,.023,walnut,clock)
+ cyl(0,0,0,.17,.124,walnut,32,1,clock).rotation.x=pi/2
+ cyl(0,0,.063,.147,.012,paper,32,1,clock).rotation.x=pi/2
+ hoop(0,0,.069,.148,.011,gold,clock)
+ for(let j=0;j<12;j++){
+ const a=j*pi/6
+ box(.121*Math.sin(a),.121*Math.cos(a),.072,.009,j%3?.014:.029,.005,trim,clock).rotation.z=-a
+ }
+ beam([0,0,.077],[-.058,.04,.077],.008,iron,clock)
+ beam([0,0,.077],[.079,.057,.077],.006,iron,clock)
+ orb(0,0,.084,.028,.028,.014,gold,clock)
  pot(-2.75,2.491,-7.61,.116)
  label(C.route,-3.491,3.114,-7.79,2.28,.248,'#7a3e30')
  pool(-3.47,.34,-7.376,3.4,.871)

@@ -7,7 +7,7 @@ const out='dist/birthday-web'
 await rm(out,{recursive:true,force:true})
 const files=['index.html','style.css','server.cjs','start.bat','serve.ps1','README.md','vendor',
  ...(await readdir('.')).filter(name=>name.endsWith('.js')),
- 'models/fridge.glb','models/nightstand-baked.glb','models/sofa.glb','models/desk.glb']
+ 'models/fridge.glb','models/nightstand-baked.glb','models/living','models/desk.glb']
 for(const name of await readdir('models/city')){
  if(name.endsWith('.glb'))files.push('models/city/'+name)
 }

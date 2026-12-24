@@ -157,7 +157,7 @@ export function applyPBR(material,kind){
  }))
  }
  surface.maps.then(([map,normalMap,orm])=>{
- Object.assign(material,{map,normalMap,aoMap:orm,roughnessMap:orm,metalnessMap:orm,
+ Object.assign(material,{map,normalMap,aoMap:material.aoMap??orm,roughnessMap:orm,metalnessMap:orm,
  roughness:kind==='steel'?1.6:1,metalness:surface.metalness??1})
  if(surface.standIn)material.color.set(0xffffff)
  if(kind==='linen')material.color.multiplyScalar(1.85)
