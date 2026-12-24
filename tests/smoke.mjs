@@ -34,8 +34,8 @@ try{
  })
  }
  const maps=folders=>folders.flatMap(folder=>['albedo_delit','normal','orm'].map(name=>'/models/hypbr/'+folder+'/'+name+'.webp'))
- const living=['sofa','blanket','pillow','coffee_table','vase','floor_lamp'].map(name=>'/models/living/'+name+'.glb')
- const houseAssets=['/models/nightstand-baked.glb','/models/fridge.glb','/models/desk.glb',...living,...maps(['american_walnut_floor','waffle_cotton_linen','brushed_anodized_plate'])]
+ const living=['sideboard','plant_small','mushroom_lamp','vase_ceramic','plant_tall','sofa_modern','blanket_modern','pillow_soft','pillows_ph','frame_art','pendant_globe','armchair','side_table','floor_lamp'].map(name=>'/models/living/'+name+'.glb')
+ const houseAssets=['/models/nightstand-baked.glb','/models/fridge.glb','/models/desk.glb','/models/night/fir_sapling.glb',...living,...maps(['oak_wood_planks','oak_veneer_light','black_walnut_veneer_01','beige_wall_001','waffle_cotton_linen','brushed_anodized_plate','cotton_jersey','waffle_oat','waffle_rust','velour_velvet','poly_wool_herringbone'])]
  const cityMaps=maps(['red_sandstone_ashlar','sandstone_flagstone_patio','cushion_moss','brushed_satin_brass'])
  const cityAssets=paths=>paths.filter(p=>p.startsWith('/models/city/')||cityMaps.includes(p))
  const cityLoaded=()=>page.waitForEvent('requestfinished',()=>cityAssets(finished).length===10+cityMaps.length)
@@ -79,7 +79,7 @@ try{
  }
 
  let held
- await page.route('**/american_walnut_floor/orm.webp',route=>{held=route},{times:1})
+ await page.route('**/oak_wood_planks/orm.webp',route=>{held=route},{times:1})
  await page.goto(url,{waitUntil:'domcontentloaded'})
  await page.waitForSelector('#cover #loadbar > i')
  const pct=await page.textContent('#loadpct')

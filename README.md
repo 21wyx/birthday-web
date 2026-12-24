@@ -1,4 +1,4 @@
-﻿# birthday-web
+# birthday-web
 
 在线版（手机可直接打开）：https://21wyx.github.io/birthday-web/ （GitHub Pages，由 github.com/21wyx/birthday-web 的 main 分支发布）
 
@@ -25,6 +25,10 @@
 进度保存在当前浏览器、当前站点的 localStorage，含回忆、礼物、石门和已访问场景。刷新后点「继续探索」可恢复小屋或古城的位置和朝向。长廊、无位置的旧存档和无法站立的位置都从场景入口开始。封面「重新开始」直接清空进度，保留画质。
 
 不同网址来源之间不共享存档。换浏览器或从在线版转到离线版时，在「?」中点「导出进度」。若浏览器无法自动复制，请手动复制选中的进度码。在目标页面进入游戏，点「?」中的「导入进度」，粘贴后再点一次「导入进度」。有效的进度码会覆盖本地进度并刷新页面。
+
+## 画面与素材（v14 写实客厅）
+
+客厅已改用写实 PBR 流程：Three.js 实时渲染（ACES 色调映射、GTAO、泛光、暗角），扫描贴图在 `models/hypbr/`（橡木地板、胡桃木、米色灰泥墙、棉麻/华夫格/丝绒/人字纹羊毛等），家具模型在 `models/living/`，夜色 HDRI 在 `hdri/living_night.hdr`。素材来源：Poly Haven（CC0）扫描贴图/模型/HDRI，以及 `blender/living/build_v14.py` 生成的自建模型（布艺沙发、毛毯、蘑菇灯）；`blender/living/ph_assets.py` 负责把 Poly Haven 模型清理压缩后导出。客厅窗外是真实摄影的黄昏树景 `hdri/window_view.webp`（Pexels 10045911 by Chris F，裁切+偏蓝调色+虚焦处理，贴图在 `house.js` 的 `livingWindow()` 里配置）。低/中画质下部分柔光与阴影会简化。
 
 ## 自定义 config.js
 

@@ -21,7 +21,8 @@ const rooms={home,city,gallery}
 let active=false,level=Number(localStorage.getItem('birthday.quality')??(mobile||innerWidth<=700?0:2))
 const renderer=new T.WebGLRenderer({antialias:true}),canvas=renderer.domElement
 renderer.outputColorSpace=T.SRGBColorSpace
-renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24
+renderer.shadowMap.type=T.PCFSoftShadowMap
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
 document.body.prepend(canvas);document.title=C.home
 const pmrem=new T.PMREMGenerator(renderer)
 function environment(night){
@@ -43,10 +44,19 @@ function environment(night){
  sky.dispose()
  return env
 }
-const homeEnv=environment(true),cityEnv=environment(false)
-pmrem.dispose()
+let homeEnv=environment(true)
+const cityEnv=environment(false)
 scene.environment=homeEnv
-scene.environmentIntensity=.52
+scene.environmentIntensity=.34
+const homeFog=new T.FogExp2(0x232c44,.011)
+scene.fog=homeFog
+import('./hdr.js').then(({loadHDR})=>loadHDR('./hdri/living_night.hdr')).then(texture=>{
+ const env=pmrem.fromEquirectangular(texture).texture
+ texture.dispose()
+ pmrem.dispose()
+ homeEnv=env
+ if(root===home)scene.environment=env
+}).catch(error=>console.warn('hdr',error))
 // Keep transparent window panes, light sprites and painted contact shadows out of the depth pass.
 class RoomAO extends GTAOPass{
  _overrideVisibility(){
@@ -57,11 +67,11 @@ class RoomAO extends GTAOPass{
  })
  }
 }
-const composer=new EffectComposer(renderer),bloom=new UnrealBloomPass(undefined,.4,.34,.94)
+const composer=new EffectComposer(renderer,new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:2})),bloom=new UnrealBloomPass(undefined,.4,.34,.94)
 const ao=new RoomAO(scene,camera)
-ao.updateGtaoMaterial({radius:.42,thickness:.35,samples:12})
+ao.updateGtaoMaterial({radius:.42,thickness:.35,samples:16})
 ao.updatePdMaterial({radius:5,samples:12})
-ao.blendIntensity=.65
+ao.blendIntensity=.75
 composer.addPass(new RenderPass(scene,camera))
 composer.addPass(ao)
 composer.addPass(bloom)
@@ -71,7 +81,7 @@ output.material.fragmentShader=output.material.fragmentShader.replace('#ifdef SR
  vec3 c=gl_FragColor.rgb;
  float y=dot(c,vec3(.2126,.7152,.0722));
  c=mix(vec3(y),c,1.09);
- c*=mix(vec3(.87,.97,1.12),vec3(1.04,1.,.96),smoothstep(.035,.65,y));
+ c*=mix(vec3(.92,.98,1.1),vec3(1.0,1.,1.0),smoothstep(.035,.65,y));
  vec2 uv=vUv-.5;
  float vignette=1.-.29*smoothstep(.055,.51,dot(uv,uv));
  gl_FragColor.rgb=max(vec3(0.),c*vignette);
@@ -157,6 +167,7 @@ function travel(name){
  setRoot(rooms[name])
  setScene(name)
  scene.environment=root===city?cityEnv:homeEnv
+ scene.fog=root===home?homeFog:null
  for(const room of Object.values(rooms))room.visible=room===root
  const {pos}=saved
  p.set(0,1.65,root===home?10:root===city?8.7:6.5)
@@ -410,7 +421,7 @@ quality.onchange=()=>{
 function applyQuality(){
  skyDetail.value=level>0
  ao.enabled=level>0
- bloom.strength=level===2?.38:.28
+ bloom.strength=level===2?.14:.1
  renderer.shadowMap.enabled=level>0;houseQuality(level);cityQuality(level);density(level);resize()
 }
 applyQuality()

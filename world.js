@@ -150,8 +150,18 @@ export const picture=(i,x,y,z,w)=>mesh(flat,x,y,z,w,w*.667,1,photos[i])
 // Finishes use one repeat per physical tile, independent of mesh size.
 const finishes=new Map()
 const hypbr={
- floor:{folder:'american_walnut_floor',tile:1},
+ floor:{folder:'oak_wood_planks',tile:1.2},
+ oak:{folder:'oak_veneer_light',tile:1.2},
+ plaster:{folder:'beige_wall_001',tile:3},
  linen:{folder:'waffle_cotton_linen',tile:.42},
+ cotton:{folder:'cotton_jersey',tile:.2636},
+ sofaOat:{folder:'waffle_oat',tile:.28},
+ boucle:{folder:'wool_boucle',tile:.315},
+ velvet:{folder:'velour_velvet',tile:.284},
+ waffle:{folder:'waffle_pique_cotton',tile:.28},
+ waffleRust:{folder:'waffle_rust',tile:.28},
+ wool:{folder:'poly_wool_herringbone',tile:.27},
+ walnut:{folder:'black_walnut_veneer_01',tile:1},
  steel:{folder:'brushed_anodized_plate',tile:.6,roughness:.4,metalness:.48},
  sandstone:{folder:'red_sandstone_ashlar',tile:1.6,standIn:0xc58562},
  paving:{folder:'sandstone_flagstone_patio',tile:1.6,standIn:0xd5ad83},
@@ -175,7 +185,7 @@ export function applyPBR(material,kind){
  surface.maps=Promise.all(['albedo_delit','normal','orm'].map(async name=>{
  const map=await textures.loadAsync('./models/hypbr/'+surface.folder+'/'+name+'.webp')
  if(name==='albedo_delit')map.colorSpace=T.SRGBColorSpace
- map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
+ map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=8
  return map
  }))
  }
@@ -186,6 +196,11 @@ export function applyPBR(material,kind){
  if(kind==='linen')material.color.multiplyScalar(1.85)
  material.needsUpdate=true
  }).catch(error=>console.warn(surface.folder,error))
+}
+export function pbrMaterial(kind,opts={}){
+ const material=new T.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,...opts})
+ applyPBR(material,kind)
+ return material
 }
 export function finish(kind,color=0xffffff){
  if(hypbr[kind])return {kind,color,tile:hypbr[kind].tile,roughness:hypbr[kind].roughness,metalness:hypbr[kind].metalness}

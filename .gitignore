@@ -1,4 +1,4 @@
-﻿_codex_*.ps1
+_codex_*.ps1
 codex-*.log
 codex-*.txt
 codex-v*.done
@@ -13,3 +13,4 @@ models/hypbr-viewer.png
 models/pine.glb
 models/pine-preview.png
 models/oak-rigged.glb
+.tmp/
